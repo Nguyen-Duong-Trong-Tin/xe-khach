@@ -1793,8 +1793,10 @@ const RM = (() => {
   }
   // Mặt đường nội ô: nhựa cho đường lớn, bê tông đổ ô cho đường nhỏ. Màu đỉnh nhân lên trên
   function mats() {
-    while (LIGHT_MAT.length < 16)
-      LIGHT_MAT.push({ r: new THREE.MeshBasicMaterial(), y: new THREE.MeshBasicMaterial(), g: new THREE.MeshBasicMaterial() });
+    while (LIGHT_MAT.length < 16) {
+      const M = () => new THREE.MeshBasicMaterial({ toneMapped: false });
+      LIGHT_MAT.push({ r: M(), y: M(), g: M() });
+    }
     if (MAT.asp) return;
     const crack = (c, w, h, r, n, col) => {
         c.strokeStyle = col;

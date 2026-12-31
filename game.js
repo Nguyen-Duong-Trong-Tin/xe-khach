@@ -76,7 +76,7 @@
   const scene = new THREE.Scene(),
     cam = new THREE.PerspectiveCamera(60, 1, 0.08, 2500),
     mcam = new THREE.PerspectiveCamera(34, 150 / 230, 0.1, 2500),
-    sky = new Sky(scene, !touch),
+    sky = new Sky(scene, !touch, gl),
     world = new World(scene);
   let W = 1,
     H = 1;
@@ -1619,6 +1619,7 @@
       dt,
       t / 1000,
       mist,
+      real,
     );
     if (inCab) cabin.update(b, F, dt, rain, F.wip, blink, limitAt(b.s));
     if (mode === 'drive' && frameN % 2 === 0) mirror(frameN % 4 === 0 ? 1 : -1);
@@ -2213,8 +2214,10 @@
     photo.cam.lookAt(x, y, z);
     o.updateMatrixWorld(true);
     const pr = gl.getPixelRatio(),
-      au = gl.shadowMap.autoUpdate;
+      au = gl.shadowMap.autoUpdate,
+      tm = gl.toneMapping;
     gl.shadowMap.autoUpdate = false;
+    gl.toneMapping = THREE.NoToneMapping; // ảnh xe trong menu không đổi theo trời
     gl.setScissorTest(true);
     gl.setViewport(0, 0, 300, 186);
     gl.setScissor(0, 0, 300, 186);
@@ -2224,6 +2227,7 @@
     gl.setScissorTest(false);
     gl.setViewport(0, 0, W, H);
     gl.shadowMap.autoUpdate = au;
+    gl.toneMapping = tm;
     photo.s.remove(o);
     cards[k].done = paintOf(k);
   }

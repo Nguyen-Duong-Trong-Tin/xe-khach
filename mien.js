@@ -913,9 +913,9 @@ const MIEN = Z => {
   }
   const LT = Array.from({ length: 5 }, () =>
       [0, 1].map(() => ({
-        r: new THREE.MeshBasicMaterial(),
-        y: new THREE.MeshBasicMaterial(),
-        g: new THREE.MeshBasicMaterial(),
+        r: new THREE.MeshBasicMaterial({ toneMapped: false }),
+        y: new THREE.MeshBasicMaterial({ toneMapped: false }),
+        g: new THREE.MeshBasicMaterial({ toneMapped: false }),
       })),
     ),
     sig = (g, ph, ms) => {

@@ -362,8 +362,9 @@ const MAT = {
     opacity: 0,
     depthWrite: false,
     fog: false,
+    toneMapped: false,
   }),
-  lamp: new THREE.MeshBasicMaterial({ vertexColors: true }),
+  lamp: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), // thứ tự phát sáng thì không qua bước nén sáng của Sky.real
   chev: new THREE.MeshLambertMaterial({
     side: THREE.DoubleSide,
     map: canvasTex(128, 108, (c, w, h) => {
@@ -382,9 +383,9 @@ const MAT = {
   }),
 };
 const LIGHT_MAT = LIGHTS.map(() => ({
-  r: new THREE.MeshBasicMaterial(),
-  y: new THREE.MeshBasicMaterial(),
-  g: new THREE.MeshBasicMaterial(),
+  r: new THREE.MeshBasicMaterial({ toneMapped: false }),
+  y: new THREE.MeshBasicMaterial({ toneMapped: false }),
+  g: new THREE.MeshBasicMaterial({ toneMapped: false }),
 }));
 
 // ---------- Địa hình ----------
@@ -1420,8 +1421,23 @@ function buildZone(z, G, B, F, L) {
 }
 
 // ---------- Trời, nắng, mưa ----------
+// Màu trời quang theo độ cao mặt trời, chỉ dùng cho giờ thật. Muốn đổi màu nắng thì sửa bảng này.
+// [độ cao (độ), màu nắng, độ mạnh, màu trời hắt xuống, màu đất hắt lên, độ mạnh, đỉnh trời, chân trời, quầng sáng quanh mặt trời, độ phơi sáng]
+const SUNKEYS = [
+  [-7, '#9db2e6', 0.5, '#6f86bd', '#20263a', 0.8, '#050a1a', '#121a2e', 0.25, 1.2],
+  [-4.5, '#9db2e6', 0, '#8088b8', '#2c3044', 1, '#1a3068', '#766f88', 0, 1.25],
+  [-2, '#ff7a3c', 0, '#aaabcc', '#54505a', 1.3, '#2c4c8a', '#cf9680', 0.45, 1.3],
+  [0, '#ff7a3a', 0.6, '#bcc0d8', '#75695e', 1.55, '#3f69a8', '#ecb790', 0.7, 1.3],
+  [5, '#ffac68', 2.4, '#c6d3e8', '#93846c', 1.65, '#3d7cc2', '#f0d4b0', 0.75, 1.2],
+  [15, '#ffd9a8', 3.8, '#c8dbf2', '#9c9076', 1.7, '#2f74c4', '#cfdfe6', 0.75, 1],
+  [35, '#fff0d8', 4.8, '#c8def6', '#a49a80', 1.75, '#256bc0', '#c2dcea', 0.7, 0.9],
+  [60, '#fff8ee', 5.3, '#cae0f8', '#a89e84', 1.8, '#1f62b8', '#bcd8e8', 0.6, 0.82],
+].map(k => k.map(v => (typeof v === 'string' ? col(v) : v)));
 class Sky {
-  constructor(scene, shadows) {
+  constructor(scene, shadows, gl) {
+    this.gl = gl;
+    this.dir = new THREE.Vector3(0, 1, 0); // hướng ánh sáng chiếu tới
+    this.mix = Array.from({ length: SUNKEYS[0].length }, () => new THREE.Color()); // màu đang dùng, lấy từ SUNKEYS
     this.u = {
       top: { value: col('#2f7fc6') },
       hor: { value: col('#c3dbe8') },
@@ -1430,6 +1446,9 @@ class Sky {
       cloud: { value: 0.5 },
       t: { value: 0 },
       star: { value: 0 },
+      real: { value: 0 }, // 1: vẽ trời kiểu giờ thật
+      lit: { value: col('#fff') }, // mây chỗ sáng, chỗ tối
+      dim: { value: col('#ccc') },
     };
     this.dome = new THREE.Mesh(
       new THREE.SphereGeometry(1800, 32, 20),
@@ -1439,11 +1458,28 @@ class Sky {
         depthWrite: false,
         fog: false,
         vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader: `varying vec3 d;uniform vec3 top,hor,sun,sunC;uniform float cloud,t,star;
+        fragmentShader: `varying vec3 d;uniform vec3 top,hor,sun,sunC,lit,dim;uniform float cloud,t,star,real;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       float f(vec2 p){return .5*n(p)+.25*n(p*2.1)+.13*n(p*4.3)+.07*n(p*8.7);}
+      vec3 day(vec3 q,float e,float s){
+        vec3 c=mix(top,hor,exp(-e*5.));
+        c+=sunC*(pow(s,700.)*1.1+pow(s,70.)*.24+pow(s,9.)*.14);
+        float k=0.;
+        if(e>.015){
+          vec2 p=q.xz/(e+.12)*1.4+t*.006;
+          float n=f(p)*1.35;
+          k=smoothstep(1.-cloud,1.3-cloud,n)*smoothstep(.015,.16,e);
+          c=mix(c,mix(lit,dim,smoothstep(1.1-cloud,1.75-cloud,n))+sunC*pow(s,8.)*.2,k*.92);
+          vec2 g=floor(q.xz/(e+.3)*160.);
+          c+=star*(1.-k)*step(.9972,h(g))*h(g+3.);
+        }
+        return c+sunC*3.*smoothstep(.99992,.99997,s)*smoothstep(-.004,.004,q.y)*(1.-k*.95);
+      }
       void main(){vec3 q=normalize(d);float e=max(q.y,0.);vec3 c=mix(hor,top,pow(smoothstep(0.,.75,e),.6));float s=max(dot(q,sun),0.);
+      if(real>.5){gl_FragColor=vec4(day(q,e,s),1.);
+      #include <colorspace_fragment>
+      return;}
       c+=sunC*(pow(s,900.)*3.+pow(s,24.)*.28+pow(s,5.)*.12);
       if(e>.02){vec2 p=q.xz/(e+.12)*1.4+t*.006;float k=smoothstep(1.-cloud,1.3-cloud,f(p)*1.35);c=mix(c,mix(hor,vec3(1.),.35*smoothstep(.1,.7,hor.g))*(.55+.45*length(hor)/1.5)+sunC*pow(s,8.)*.25,k*smoothstep(.02,.2,e)*.85);vec2 g=floor(q.xz/(e+.3)*160.);c+=star*(1.-k)*step(.9972,h(g))*h(g+3.);}
       gl_FragColor=vec4(c,1.);
@@ -1474,14 +1510,14 @@ class Sky {
     this.rain.frustumCulled = false;
     scene.add(this.rain);
   }
-  update(hour, rain, cam, focus, vel, dt, t, mist = 0) {
+  // Bốn lựa chọn trời có sẵn: màu tính theo giờ
+  plain(hour, rain, mist) {
     const e =
         Math.sin(((hour - 5.4) / 13.2) * Math.PI) * (hour > 5.4 && hour < 18.6 ? 1 : 0) - (hour > 5.4 && hour < 18.6 ? 0 : 0.3),
       day = smooth(e * 3.2 + 0.15),
       dusk = Math.exp(-((e / 0.2) ** 2)) * (e > -0.2 ? 1 : 0),
       U = this.u;
     night.v = 1 - smooth(e * 5 + 0.1);
-    const dark = Math.max(night.v, rain * 0.35);
     U.top.value
       .set('#050a1a')
       .lerp(col('#2b78c2'), day)
@@ -1500,7 +1536,6 @@ class Sky {
       .lerp(col('#ffe2b8'), day)
       .multiplyScalar(1 - rain * 0.9);
     U.cloud.value = 0.5 + rain * 0.5;
-    U.t.value = t % 5000;
     U.star.value = night.v * (1 - rain);
     this.scene.fog.color.copy(U.hor.value);
     this.scene.fog.near = 120 - rain * 90;
@@ -1516,9 +1551,65 @@ class Sky {
     this.hemi.color.set('#6f86bd').lerp(col('#dcebf8'), day);
     this.hemi.groundColor.set('#20263a').lerp(col('#8d8662'), day);
     this.hemi.intensity = 0.75 + day * 1.05;
+    this.dir.copy(U.sun.value);
+  }
+  // Giờ thật: màu tính theo độ cao mặt trời và lượng mây
+  real({ alt, dir, cloud }, rain, mist) {
+    const U = this.u,
+      m = this.mix;
+    let i = 0;
+    while (i < SUNKEYS.length - 2 && SUNKEYS[i + 1][0] < alt) i++;
+    const A = SUNKEYS[i],
+      B = SUNKEYS[i + 1],
+      f = clamp((alt - A[0]) / (B[0] - A[0]), 0, 1),
+      num = n => A[n] + (B[n] - A[n]) * f,
+      hue = n => m[n].copy(A[n]).lerp(B[n], f),
+      over = smooth((cloud - 0.3) / 0.7), // trời kín mây
+      day = smooth((alt + 6) / 14),
+      moon = alt < -4.5;
+    night.v = 1 - smooth((alt + 6) / 8);
+    // ban đêm ánh trăng chiếu từ phía đối diện mặt trời; lúc đổi bên thì đèn đang tắt nên bóng không nhảy
+    U.sun.value.set(moon ? -dir.x : dir.x, moon ? 0.5 : dir.y, moon ? -dir.z : dir.z).normalize();
+    this.dir.copy(U.sun.value);
+    U.top.value.copy(hue(6)).lerp(col('#8b97a2').multiplyScalar(0.12 + 0.88 * day), over * 0.85 * (0.3 + 0.7 * day));
+    U.hor.value.copy(hue(7)).lerp(col('#b9c0c4').multiplyScalar(0.12 + 0.88 * day), over * 0.8 * (0.3 + 0.7 * day));
+    for (const c of [U.top.value, U.hor.value]) c.multiplyScalar(1 - rain * 0.3 * day);
+    U.sunC.value.copy(hue(1)).multiplyScalar(num(8) * (1 - over * 0.85) * (1 - rain * 0.9) * (1 - mist * 0.9));
+    U.lit.value
+      .copy(U.hor.value)
+      .lerp(m[1], (0.45 + 0.3 * smooth((alt - 6) / 20)) * day * (1 - over * 0.8))
+      .multiplyScalar(0.9 + 0.1 * day);
+    U.dim.value.copy(U.hor.value).lerp(U.top.value, 0.35).multiplyScalar(0.82);
+    U.cloud.value = Math.max(0.05 + 0.95 * cloud, rain ? 0.5 + rain * 0.5 : 0) * (1 - mist);
+    U.star.value = smooth((-5 - alt) / 7) * (1 - over);
+    U.top.value.lerp(U.hor.value, mist * 0.9);
+    const F = this.scene.fog;
+    F.color.copy(U.hor.value);
+    F.near = (260 - over * 120 - rain * 90) * (1 - mist * 0.9);
+    F.far = (860 - rain * 420 - night.v * 120) * (1 - mist) + 105 * mist;
+    this.sun.color.copy(m[1]);
+    this.sun.intensity = num(2) * (1 - over * 0.85) * (1 - rain * 0.75) * (1 - mist * 0.8);
+    this.hemi.color.copy(hue(3)).lerp(col('#dfe4e8'), over * day);
+    this.hemi.groundColor.copy(hue(4)).lerp(col('#8b8a84'), over * day);
+    this.hemi.intensity = num(5) * (1 + over * 0.35) * (1 - rain * 0.2);
+    return num(9) * (1 + over * 0.4 * day); // trời âm u thì mắt mở to hơn
+  }
+  update(hour, rain, cam, focus, vel, dt, t, mist = 0, real = null) {
+    const U = this.u;
+    let exposure = 1;
+    if (real) exposure = this.real(real, rain, mist);
+    else this.plain(hour, rain, mist);
+    U.real.value = real ? 1 : 0;
+    U.t.value = t % 5000;
+    if (this.gl) {
+      // nén sáng để chỗ nắng gắt không cháy trắng; trời và sương không qua bước này nên màu hai thứ vẫn khớp nhau
+      this.gl.toneMapping = real ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+      this.gl.toneMappingExposure = exposure;
+    }
+    const dark = Math.max(night.v, rain * 0.35);
     this.dome.position.copy(cam);
     const T = this.sun.target.position.set(Math.round(focus.x / 2) * 2, focus.y, Math.round(focus.z / 2) * 2);
-    this.sun.position.copy(U.sun.value).multiplyScalar(200).add(T);
+    this.sun.position.copy(this.dir).multiplyScalar(200).add(T);
     MAT.face.emissiveIntensity = dark * 0.95;
     MAT.haze.color.copy(U.hor.value).multiplyScalar(0.74);
     if (MAT.house) MAT.house.emissiveIntensity = dark * 0.95;

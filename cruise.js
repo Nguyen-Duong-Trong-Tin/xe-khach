@@ -913,6 +913,7 @@ class Cruise {
       dt,
       t / 1000,
       real ? real.mist : 0,
+      real,
     );
     if (inside) {
       this.fr = (this.fr || 0) + 1;

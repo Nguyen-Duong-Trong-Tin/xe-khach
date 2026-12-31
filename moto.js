@@ -704,7 +704,7 @@ const MOTO = {
       {
         const p = new THREE.Mesh(
           new THREE.PlaneGeometry(0.15, 0.07),
-          new THREE.MeshBasicMaterial({ map: this.tex, side: THREE.DoubleSide }),
+          new THREE.MeshBasicMaterial({ map: this.tex, side: THREE.DoubleSide, toneMapped: false }),
         );
         p.position.set(0, 1.06, 0.951);
         p.rotation.set(-0.62, Math.PI, 0, 'YXZ');
@@ -745,7 +745,7 @@ const MOTO = {
       }
       // đèn
       const L = (on, off) => ({
-        on: new THREE.MeshBasicMaterial({ color: on, fog: false, side: THREE.DoubleSide }),
+        on: new THREE.MeshBasicMaterial({ color: on, fog: false, side: THREE.DoubleSide, toneMapped: false }),
         off: new THREE.MeshPhongMaterial({ color: off, shininess: 120, side: THREE.DoubleSide }),
       });
       this.L = {

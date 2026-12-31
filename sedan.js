@@ -377,7 +377,7 @@ const SCAR = {
       plate(-1);
       // đèn
       const L = (on, off, i = 0) => ({
-        on: new THREE.MeshBasicMaterial({ color: on, fog: false }),
+        on: new THREE.MeshBasicMaterial({ color: on, fog: false, toneMapped: false }),
         off: new THREE.MeshPhongMaterial({ color: off, shininess: 120 }),
       });
       this.L = {
@@ -550,7 +550,7 @@ const SCAR = {
       c.add(new THREE.Mesh(B.geo(), MAT.solid));
       this.lid = new THREE.Mesh(N.geo(), MAT.solid);
       c.add(this.lid);
-      this.glow = new THREE.MeshBasicMaterial({ color: '#c98f3a' });
+      this.glow = new THREE.MeshBasicMaterial({ color: '#c98f3a', toneMapped: false });
       const A = new Batch();
       A.box(1.44, 0.006, 0.01, '#ffffff', 0, 0.895, 2.083);
       for (const s of [-1, 1]) A.box(0.008, 0.006, 2.3, '#ffffff', s * 0.757, 0.9, 1.1);
@@ -584,7 +584,10 @@ const SCAR = {
       this.cv.height = 208;
       this.tex = new THREE.CanvasTexture(this.cv);
       this.tex.colorSpace = THREE.SRGBColorSpace;
-      const p = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.187), new THREE.MeshBasicMaterial({ map: this.tex }));
+      const p = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.92, 0.187),
+        new THREE.MeshBasicMaterial({ map: this.tex, toneMapped: false }),
+      );
       p.position.set(0.13, 1.066, 2.02);
       p.rotation.set(-0.14, Math.PI, 0, 'YXZ');
       c.add(p);

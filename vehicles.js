@@ -268,13 +268,13 @@ function busGeometry() {
   return (busGeo = g);
 }
 const lampMat = (on, off) => ({
-  on: new THREE.MeshBasicMaterial({ color: on, fog: false }),
+  on: new THREE.MeshBasicMaterial({ color: on, fog: false, toneMapped: false }),
   off: new THREE.MeshLambertMaterial({ color: off }),
 });
 const LAMP = {
   head: lampMat('#fffbe8', '#dfe6ea'),
   tail: lampMat('#ff2a1a', '#7a1712'),
-  dim: { on: new THREE.MeshBasicMaterial({ color: '#b01a10' }) },
+  dim: { on: new THREE.MeshBasicMaterial({ color: '#b01a10', toneMapped: false }) },
   ind: lampMat('#ffa21a', '#a06a2a'),
   rev: lampMat('#ffffff', '#c9c9c9'),
 };
@@ -350,7 +350,10 @@ class BusModel {
     );
     this.door.position.set(-1.27, 1.72, 7.78);
     this.ext.add(this.door);
-    this.hole = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.3, 1), new THREE.MeshBasicMaterial({ color: '#e9d6ac' }));
+    this.hole = new THREE.Mesh(
+      new THREE.BoxGeometry(0.04, 2.3, 1),
+      new THREE.MeshBasicMaterial({ color: '#e9d6ac', toneMapped: false }),
+    );
     this.hole.position.set(-1.245, 1.72, 7.78);
     this.ext.add(this.hole);
     this.do = 0;
@@ -437,7 +440,10 @@ class Cabin {
     this.cv.height = 160;
     this.tex = new THREE.CanvasTexture(this.cv);
     this.tex.colorSpace = THREE.SRGBColorSpace;
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.225), new THREE.MeshBasicMaterial({ map: this.tex }));
+    const p = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.72, 0.225),
+      new THREE.MeshBasicMaterial({ map: this.tex, toneMapped: false }),
+    );
     p.position.set(0.62, 1.735, 8.19);
     p.rotation.set(-0.25, Math.PI, 0, 'YXZ');
     this.g.add(p);

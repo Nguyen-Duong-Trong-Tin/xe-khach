@@ -1,5 +1,5 @@
 // Cảnh Thốt Nốt: địa hình, mặt đường, nhà phố, đường ngang, công trình có tên. Dùng dữ liệu trong map.js.
-MAT.haze = new THREE.MeshBasicMaterial({ color: '#b8c8d0', fog: false }); // cầu Vàm Cống nhìn từ xa
+MAT.haze = new THREE.MeshBasicMaterial({ color: '#b8c8d0', fog: false, toneMapped: false }); // cầu Vàm Cống nhìn từ xa
 Object.assign(
   TN,
   (() => {
