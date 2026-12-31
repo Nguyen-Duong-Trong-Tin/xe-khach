@@ -1433,10 +1433,24 @@ const SUNKEYS = [
   [35, '#fff0d8', 4.8, '#c8def6', '#a49a80', 1.75, '#256bc0', '#c2dcea', 0.7, 0.9],
   [60, '#fff8ee', 5.3, '#cae0f8', '#a89e84', 1.8, '#1f62b8', '#bcd8e8', 0.6, 0.82],
 ].map(k => k.map(v => (typeof v === 'string' ? col(v) : v)));
+// Nén sáng: chỗ nắng gắt dịu dần về trắng thay vì cháy bệt. Cùng đường cong với ACES có sẵn của three.js
+// nhưng bỏ hai phép nhân ma trận ở mỗi điểm ảnh, vì trên card yếu bản đầy đủ làm mỗi khung hình chậm thêm 6%.
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+  'vec3 CustomToneMapping( vec3 color ) { return color; }',
+  `vec3 CustomToneMapping(vec3 c){
+    c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,.88)*toneMappingExposure*1.6667;
+    return clamp((c*(c+.0246)-.00009)/(c*(.9837*c+.433)+.2381),0.,1.);
+  }`,
+);
+const ORIGIN = new THREE.Vector3();
 class Sky {
   constructor(scene, shadows, gl) {
     this.gl = gl;
-    this.dir = new THREE.Vector3(0, 1, 0); // hướng ánh sáng chiếu tới
+    this.dir = new THREE.Vector3(0, 1, 0); // hướng về phía nguồn sáng
+    this.want = new THREE.Vector3();
+    this.turn = new THREE.Matrix4();
+    this.axes = Array.from({ length: 4 }, () => new THREE.Vector3());
+    this.fitted = null; // hướng nắng mà hộp bóng đang vừa
     this.mix = Array.from({ length: SUNKEYS[0].length }, () => new THREE.Color()); // màu đang dùng, lấy từ SUNKEYS
     this.u = {
       top: { value: col('#2f7fc6') },
@@ -1457,7 +1471,9 @@ class Sky {
         side: THREE.BackSide,
         depthWrite: false,
         fog: false,
-        vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        // xyww: nằm ở độ sâu xa nhất. Vẽ sau mọi vật đặc nên chỉ tô chỗ còn trống, đỡ tốn card đồ họa
+        vertexShader:
+          'varying vec3 d;void main(){d=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}',
         fragmentShader: `varying vec3 d;uniform vec3 top,hor,sun,sunC,lit,dim;uniform float cloud,t,star,real;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -1487,7 +1503,7 @@ class Sky {
       }`,
       }),
     );
-    this.dome.renderOrder = -2;
+    this.dome.renderOrder = 1;
     this.dome.frustumCulled = false;
     this.sun = new THREE.DirectionalLight('#fff', 3);
     this.hemi = new THREE.HemisphereLight('#fff', '#888', 1.5);
@@ -1570,7 +1586,10 @@ class Sky {
     night.v = 1 - smooth((alt + 6) / 8);
     // ban đêm ánh trăng chiếu từ phía đối diện mặt trời; lúc đổi bên thì đèn đang tắt nên bóng không nhảy
     U.sun.value.set(moon ? -dir.x : dir.x, moon ? 0.5 : dir.y, moon ? -dir.z : dir.z).normalize();
-    this.dir.copy(U.sun.value);
+    // Hướng chiếu nhích từng nấc 0,1 độ để mép bóng đứng yên, và không thấp hơn 4 độ để bóng không dài vô tận
+    const L = this.want.copy(U.sun.value);
+    L.y = Math.max(L.y, 0.07);
+    if (L.normalize().dot(this.dir) < 0.9999985) this.dir.copy(L);
     U.top.value.copy(hue(6)).lerp(col('#8b97a2').multiplyScalar(0.12 + 0.88 * day), over * 0.85 * (0.3 + 0.7 * day));
     U.hor.value.copy(hue(7)).lerp(col('#b9c0c4').multiplyScalar(0.12 + 0.88 * day), over * 0.8 * (0.3 + 0.7 * day));
     for (const c of [U.top.value, U.hor.value]) c.multiplyScalar(1 - rain * 0.3 * day);
@@ -1594,6 +1613,34 @@ class Sky {
     this.hemi.intensity = num(5) * (1 + over * 0.35) * (1 - rain * 0.2);
     return num(9) * (1 + over * 0.4 * day); // trời âm u thì mắt mở to hơn
   }
+  // Hộp bóng đổ vừa đủ cho 95 m quanh xe và nhà cao 40 m. Nắng càng xiên hộp càng dẹt, khỏi phải vẽ bóng của nhà ở xa.
+  // Không có hướng nắng thì trả về cỡ cũ.
+  fit(dir) {
+    const c = this.sun.shadow.camera,
+      s = dir ? dir.y : 1,
+      k = dir ? Math.sqrt(1 - s * s) : 0;
+    c.top = dir ? Math.min(65, 95 * s + 40 * k) : 65;
+    c.bottom = dir ? -Math.min(65, 95 * s + 6) : -65;
+    c.near = dir ? Math.max(1, 200 - 95 * k - 40 / s) : 1;
+    c.far = dir ? 215 + 95 * k : 420;
+    c.updateProjectionMatrix();
+    this.fitted = dir ? this.axes[3].copy(dir) : null;
+  }
+  // Dời tâm vùng bóng theo đúng từng điểm ảnh của bản đồ bóng, nhờ vậy mép bóng không rung khi xe chạy
+  snapTo(T) {
+    if (!this.fitted?.equals(this.dir)) this.fit(this.dir);
+    const { camera: c, mapSize } = this.sun.shadow,
+      [X, Y, Z] = this.axes;
+    this.turn.lookAt(this.dir, ORIGIN, this.sun.up).extractBasis(X, Y, Z);
+    for (const [q, size] of [
+      [X, c.right - c.left],
+      [Y, c.top - c.bottom],
+    ]) {
+      const v = T.dot(q),
+        px = size / mapSize.x;
+      T.addScaledVector(q, Math.round(v / px) * px - v);
+    }
+  }
   update(hour, rain, cam, focus, vel, dt, t, mist = 0, real = null) {
     const U = this.u;
     let exposure = 1;
@@ -1603,12 +1650,17 @@ class Sky {
     U.t.value = t % 5000;
     if (this.gl) {
       // nén sáng để chỗ nắng gắt không cháy trắng; trời và sương không qua bước này nên màu hai thứ vẫn khớp nhau
-      this.gl.toneMapping = real ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+      this.gl.toneMapping = real ? THREE.CustomToneMapping : THREE.NoToneMapping;
       this.gl.toneMappingExposure = exposure;
     }
     const dark = Math.max(night.v, rain * 0.35);
     this.dome.position.copy(cam);
-    const T = this.sun.target.position.set(Math.round(focus.x / 2) * 2, focus.y, Math.round(focus.z / 2) * 2);
+    const T = this.sun.target.position;
+    if (real) this.snapTo(T.copy(focus));
+    else {
+      if (this.fitted) this.fit(null);
+      T.set(Math.round(focus.x / 2) * 2, focus.y, Math.round(focus.z / 2) * 2);
+    }
     this.sun.position.copy(this.dir).multiplyScalar(200).add(T);
     MAT.face.emissiveIntensity = dark * 0.95;
     MAT.haze.color.copy(U.hor.value).multiplyScalar(0.74);
