@@ -45,9 +45,17 @@ Muốn chơi qua link: vào **Settings → Pages**, chọn nhánh `main`, thư m
 | V (giữ) | Vọt nhanh |
 | B, − + | Giữ tốc độ theo biển, chậm hoặc nhanh hơn 5 km/h |
 | U | Đổi lượng xe trên đường |
-| J, T, Y | Tự ôm theo đường, đưa xe về làn, đổi trời (khi đi dạo) |
+| J, T, Y | Tự ôm theo đường, đưa xe về làn, đổi trời: giờ chung, sáng, hoàng hôn, tối, giờ thật (khi đi dạo) |
 | Q E, L, H | Xi nhan, đèn pha, còi |
 | K, F, R, Space, P, G | Nổ máy, cửa, phanh hãm, phanh tay, gạt mưa, đổ dầu (khi chạy chuyến) |
+
+## Giờ và thời tiết thật
+
+Chọn "Giờ và thời tiết thật" ở mục Trời trong menu. Lựa chọn này dùng cho cả đi dạo và chạy chuyến, bốn lựa chọn còn lại chỉ dùng khi đi dạo.
+
+- Giờ theo giờ Việt Nam. Mặt trời mọc, lặn và đứng đúng chỗ theo ngày, giờ và nơi xe đang chạy.
+- Nắng, mây, mưa, sương mù lấy từ Open-Meteo theo nơi xe đang chạy, 15 phút hỏi lại một lần. Game chỉ gửi tọa độ của xe trong game. Mất mạng thì dùng mưa nắng ngẫu nhiên của game.
+- Muốn xem thử giờ khác, mở bảng điều khiển của trình duyệt (F12) và gõ `REAL.fake = { ms: Date.parse('2026-12-31T17:15+07:00'), code: 0 }`. Số `code` là mã thời tiết, xem bảng `CODES` trong `realtime.js`. Gõ `REAL.fake = null` để về giờ thật.
 
 ## Tệp nào làm gì
 
@@ -56,6 +64,7 @@ Muốn chơi qua link: vào **Settings → Pages**, chọn nhánh `main`, thư m
 | Tệp | Nội dung |
 |---|---|
 | `core.js` | Tuyến xe khách, vật lý xe khách, hộp số, giao thông, lịch chuyến |
+| `realtime.js` | Giờ thật, vị trí mặt trời, thời tiết thật |
 | `map.js` | Tuyến Thốt Nốt theo tọa độ thật |
 | `world.js` | Địa hình, mặt đường, nhà, cây, biển báo, trời, mưa |
 | `town.js` | Cảnh Thốt Nốt và bộ dựng nhà phố dùng chung |
@@ -80,6 +89,8 @@ Muốn chơi qua link: vào **Settings → Pages**, chọn nhánh `main`, thư m
 |---|---|
 | Tăng tốc, phanh, tỉ số truyền, độ bám của xe đi dạo | `RIDES` trong `rides.js` |
 | Màu xe | `PAINTS` trong `vehicles.js`, `sedan.js`, `moto.js` |
+| Màu nắng, màu trời, độ sáng của giờ thật | `SUNKEYS` trong `world.js`, mỗi độ cao mặt trời một dòng |
+| Mức mưa, sương mù của từng kiểu thời tiết thật | `CODES` trong `realtime.js` |
 | Lượng xe trên đường | `Cruise.FEW` trong `cruise.js` |
 | Thêm chỗ xuất phát | `Cruise.SPOTS` trong `cruise.js` |
 | Tốc độ cho phép, bề rộng đường Cần Thơ – TP.HCM | `lines` trong `saigon.js`, mỗi đường một dòng |
@@ -103,5 +114,6 @@ Thêm đường mới vào `lines` thì để **cuối danh sách**, vì `mien.j
 - Game phát triển tiếp từ "Xe Khách Cánh Cò" của tác giả khác trên claude.ai.
 - Đường, sông và mật độ nhà được đo từ ảnh chụp bản đồ Google Maps và Street View. Ảnh gốc không nằm trong thư mục này.
 - [three.js](https://threejs.org) r158, giấy phép MIT.
+- Thời tiết từ [Open-Meteo](https://open-meteo.com), giấy phép CC BY 4.0 nên phải ghi nguồn. Gói miễn phí chỉ cho mục đích phi thương mại.
 
 Vì hai điểm đầu, nên để repository ở chế độ **Private**. Trước khi mở công khai hoặc kiếm tiền từ game, cần hỏi lại tác giả gốc và xem điều khoản của Google Maps.
