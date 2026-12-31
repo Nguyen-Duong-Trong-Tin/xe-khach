@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Xe Khách Thốt Nốt</title>
+<meta name="claude:search" content="Xe Khách Cánh Cò is a 3D Vietnamese intercity coach driving simulator with realtime online co-op (game mô phỏng lái xe khách). Players pick a trip, board passengers, and drive from Ho Chi Minh City up the pass to Đà Lạt, or along the Hậu river in Cần Thơ from Ninh Kiều to Thốt Nốt, through Thốt Nốt town at 1:1 scale, over the winding Hải Vân pass, across Hà Giang, up narrow hairpins, or along one-lane sea cliffs without guardrails, with traffic, toll gates, police checks, fuel, rain, night, comfort rating, earnings and coach upgrades. Cab, chase and bumper views with mirrors and GPS.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Cảnh lái xe 3D"></canvas>
+<div id="load"><b>Xe Khách Cánh Cò</b><span id="loadText">Đang dựng đường…</span></div>
+<div id="top"><span id="net">Đang kết nối…</span><claude-people></claude-people><claude-share></claude-share><button id="mute" type="button">Tắt tiếng</button></div>
+
+<main id="menu" hidden>
+  <header><h1>Xe Khách Cánh Cò</h1><p id="where"></p></header>
+  <dl id="stats"></dl>
+  <section id="own"><h2>Đi dạo</h2><p>Chạy tự do từ Thốt Nốt, Trung An về Cần Thơ rồi lên TP.HCM, đúng khoảng cách ngoài đời. Không khách, không giờ giấc, không phạt.</p>
+    <b id="ridesT">Chọn xe</b><div id="rides" role="radiogroup" aria-labelledby="ridesT"></div><p id="rideNote"></p><b>Màu xe</b><div id="carPaints" role="radiogroup" aria-label="Màu xe"></div>
+    <b id="flowsT">Xe trên đường</b><div id="flows" role="radiogroup" aria-labelledby="flowsT"></div><p id="flowNote"></p>
+    <button id="stroll" type="button" class="main">Lên xe đi dạo</button><b>Trời</b><div id="skies" role="radiogroup" aria-label="Trời khi đi dạo"></div><b>Bắt đầu ở chỗ khác</b><div id="spots"></div></section>
+  <section id="board"><h2>Bảng giờ xuất bến</h2><div id="routes" role="group" aria-label="Chọn tuyến"></div><p id="routeNote"></p><ul id="trips"></ul></section>
+  <section id="garage"><h2>Gara</h2><div id="service"></div><ul id="ups"></ul><b id="gboxT">Hộp số</b><div id="gbox" role="radiogroup" aria-labelledby="gboxT"><button type="button" role="radio" data-g="0">Số tự động</button><button type="button" role="radio" data-g="1">Số sàn</button></div><div id="paints" role="radiogroup" aria-label="Màu xe"></div>
+    <label for="nick">Tên tài xế (người chơi khác sẽ thấy)</label><input id="nick" maxlength="14" autocomplete="off" spellcheck="false"></section>
+</main>
+
+<div id="hud" hidden>
+  <canvas id="mirL" class="mirror" width="150" height="230" aria-hidden="true"></canvas><canvas id="mirR" class="mirror" width="150" height="230" aria-hidden="true"></canvas>
+  <div id="trip"><b id="nextStop"></b><span id="nextInfo"></span><div class="bar"><i id="comfort"></i></div><span id="comfortText"></span></div>
+  <div id="toasts" aria-live="polite"></div>
+  <p id="prompt"></p>
+  <div id="dash">
+    <div id="spd"><b>0</b><span>km/h</span></div><div id="lim">50</div>
+    <div id="info"><span id="gear">N</span><span id="fuel"></span><span id="clock"></span></div>
+    <span id="here" hidden></span>
+    <button id="gpsBtn" type="button" aria-expanded="false" aria-label="Phóng to bản đồ"><canvas id="gps" width="360" height="260"></canvas></button>
+  </div>
+  <div id="keys"><button id="keysBtn" type="button" aria-expanded="false">Phím điều khiển</button><dl id="keyList" hidden></dl></div>
+  <button id="quit" type="button">Hủy chuyến</button>
+  <section id="bigmap" hidden aria-label="Bản đồ lớn"><div><button id="mapAll" type="button" aria-pressed="true">Cả tuyến</button><button id="mapOut" type="button" aria-label="Thu nhỏ" disabled>−</button><button id="mapIn" type="button" aria-label="Phóng to">+</button><button id="mapClose" type="button">Đóng</button></div><canvas id="mapView"></canvas></section>
+  <div id="pad">
+    <div><button data-k="left" aria-label="Rẽ trái">◀</button><button data-k="right" aria-label="Rẽ phải">▶</button></div>
+    <div><button data-t="door">Cửa</button><button data-t="cam">Góc nhìn</button><button data-t="map">Bản đồ</button><button data-t="tow">Cứu hộ</button><button data-t="ret">Hãm</button><button data-t="capPad">Giữ biển</button><button data-t="dn">Trả số</button><button data-t="up">Lên số</button><button data-k="brake">Phanh</button><button data-k="gas">Ga</button></div>
+  </div>
+</div>
+
+<main id="result" hidden><header><h1 id="resTitle"></h1><p id="resNote"></p></header><dl id="resList"></dl><button id="resOk" type="button" class="main">Về bến</button></main>
+<div id="fade"><b>Đang dựng bản đồ Thốt Nốt – Trung An…</b></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
+<script src="core.js"></script>
+<script src="map.js"></script>
+<script src="world.js"></script>
+<script src="town.js"></script>
+<script src="trungan.js"></script>
+<script src="vehicles.js"></script>
+<script src="sleeper.js"></script>
+<script src="net.js"></script>
+<script src="cantho.js"></script>
+<script src="ctho.js"></script>
+<script src="saigon.js"></script>
+<script src="mien.js"></script>
+<script src="sedan.js"></script>
+<script src="moto.js"></script>
+<script src="rides.js"></script>
+<script src="roam.js"></script>
+<script src="audio.js"></script>
+<script src="cruise.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
