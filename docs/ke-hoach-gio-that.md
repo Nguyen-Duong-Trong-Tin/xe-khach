@@ -3,7 +3,7 @@
 Viết ngày 31/12/2026. Làm lần lượt từng bước, xong bước nào thì đánh dấu bước đó. Xong hết thì xóa tệp này.
 
 - [x] Bước 1. Tính giờ, vị trí mặt trời, tọa độ
-- [ ] Bước 2. Thêm lựa chọn vào menu, phím Y và hai chế độ chơi
+- [x] Bước 2. Thêm lựa chọn vào menu, phím Y và hai chế độ chơi
 - [ ] Bước 3. Lấy thời tiết thật
 - [ ] Bước 4. Ánh sáng ban ngày giống thật
 - [ ] Bước 5. Bóng đổ, chỉnh màu bằng ảnh chụp, đo tốc độ

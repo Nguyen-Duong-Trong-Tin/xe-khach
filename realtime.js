@@ -97,6 +97,25 @@ const REAL = (() => {
     return { x: -q.east * c + q.north * s, y: q.up, z: q.east * s + q.north * c };
   }
 
-  return { PLACES, hour, sun, spot, toGame };
+  // Giờ, mặt trời và thời tiết ở chỗ xe o đang đứng
+  function now(ms, o, free) {
+    if (api.fake?.ms) ms = api.fake.ms;
+    const p = spot(o.x, o.z, o.s, free),
+      q = sun(ms, p.lat, p.lon),
+      rain = rainAt(ms);
+    return {
+      hour: hour(ms),
+      dir: toGame(q, p.turn),
+      alt: q.alt,
+      rain,
+      cloud: 0.3,
+      mist: 0,
+      text: rain > 0.15 ? 'mưa' : q.alt > 0 ? 'nắng' : 'trời quang',
+    };
+  }
+
+  // fake: ép giờ để thử, gõ trong bảng điều khiển của trình duyệt, ví dụ REAL.fake = { ms: Date.parse('2026-12-31T17:15+07:00') }
+  const api = { PLACES, hour, sun, spot, toGame, now, fake: null };
+  return api;
 })();
 if (typeof module !== 'undefined') module.exports.REAL = REAL;

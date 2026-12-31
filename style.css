@@ -245,6 +245,9 @@ h2 {
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
 }
+#skies button:last-child {
+  grid-column: 1/-1;
+}
 #spots button,
 #skies button,
 #flows button {
@@ -283,7 +286,8 @@ h2 {
   gap: 6px;
 }
 #own #rideNote,
-#own #flowNote {
+#own #flowNote,
+#own #skyNote {
   margin-top: -2px;
 }
 #rides {
@@ -955,7 +959,7 @@ input {
   }
   #dash {
     width: 220px;
-    grid-template-columns: max-content auto;
+    grid-template-columns: max-content minmax(0, 1fr);
   }
   #bigmap {
     top: 160px;

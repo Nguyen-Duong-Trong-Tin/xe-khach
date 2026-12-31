@@ -552,7 +552,7 @@
       ['B', 'Bật, tắt giữ tốc độ theo biển'],
       ['− +', 'Giữ chậm hơn, nhanh hơn 5 km/h'],
       ['J', 'Bật, tắt xe tự ôm theo đường'],
-      ['Y', 'Đổi trời: sáng, hoàng hôn, tối'],
+      ['Y', 'Đổi trời: sáng, hoàng hôn, tối, giờ thật'],
       ['U', 'Đổi lượng xe trên đường: bình thường, ít, cực ít'],
       ['T', 'Đưa xe về giữa làn'],
       ['Q E', 'Xi nhan'],
@@ -1472,10 +1472,12 @@
     last = t;
     frameN++;
     if (thumbs.length && mode === 'menu' && !busy) snap(thumbs.shift());
-    const hour = clockAt(ms),
-      rain = rainAt(ms),
+    const roaming = mode === 'roam',
+      real = S.sky === 4 ? REAL.now(ms, roaming ? RO.c : b, roaming) : null, // giờ thật, dùng cho cả đi dạo và chạy chuyến
+      hour = real ? real.hour : clockAt(ms),
+      rain = real ? real.rain : rainAt(ms),
       blink = t % 800 < 400;
-    if (mode === 'roam') return RO.frame(t, dt, ms, hour, rain, blink);
+    if (roaming) return RO.frame(t, dt, ms, hour, rain, blink, real);
     if (mode === 'drive' && trip) {
       b.power = 1 + S.up.eng * 0.16;
       const inp = {
@@ -1549,7 +1551,7 @@
         scene.remove(m);
         cars.delete(k);
       }
-    const mist = RT.mist ? lerpKeys(RT.mist, b.s) : 0,
+    const mist = Math.max(RT.mist ? lerpKeys(RT.mist, b.s) : 0, real ? real.mist : 0),
       isDark = night.v > 0.35 || rain > 0.4 || mist > 0.45;
     if (wasNight !== isDark) {
       wasNight = isDark;
@@ -1623,7 +1625,7 @@
     audioStep(rain, dt);
     if (t > uiAt) {
       uiAt = t + 120;
-      if (mode === 'drive') hud(hour);
+      if (mode === 'drive') hud(hour, real);
     }
     if (t > saveAt) {
       saveAt = t + 5000;
@@ -1904,7 +1906,7 @@
   addEventListener('keydown', e => {
     if (e.code === 'Escape' && mapOn) bigMap(false);
   });
-  function hud(hour) {
+  function hud(hour, real) {
     if (mapOn) drawMap();
     const p = tripStop();
     if (!p) return;
@@ -1952,6 +1954,7 @@
       String(Math.floor(hour)).padStart(2, '0') +
         ':' +
         String(Math.floor((hour % 1) * 60)).padStart(2, '0') +
+        (real ? ', ' + real.text : '') +
         ', ' +
         vnd(S.money),
     );
@@ -2264,7 +2267,7 @@
     };
     $('flows').append(q);
   });
-  ['Giờ chung', 'Buổi sáng', 'Hoàng hôn', 'Buổi tối'].forEach((n, i) => {
+  ['Giờ chung', 'Buổi sáng', 'Hoàng hôn', 'Buổi tối', 'Giờ và thời tiết thật'].forEach((n, i) => {
     const q = el('button', '', n);
     q.type = 'button';
     q.setAttribute('role', 'radio');
