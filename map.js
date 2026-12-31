@@ -48,6 +48,7 @@ const TN = (() => {
   ];
   // Đổi tọa độ ra mét. Trục z chỉ hướng bắc, trục x chỉ hướng tây.
   const geo = (lat, lon) => ({ x: -(lon - 105.55247) * 109540, z: (lat - 10.2195) * 110600 });
+  const ungeo = (x, z) => ({ lat: 10.2195 + z / 110600, lon: 105.55247 - x / 109540 });
   const riverAt = s => lerpKeys(RT.river, s);
   const brAt = (s, r = 0) => RT.bridges.find(q => Math.abs(q.s - s) < q.L + r);
   function load(k) {
@@ -532,6 +533,7 @@ const TN = (() => {
     route,
     migrate,
     geo,
+    ungeo,
     GY,
     riverAt,
     brAt,
