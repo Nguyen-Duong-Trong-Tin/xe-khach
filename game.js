@@ -1447,6 +1447,7 @@
     camH = 0,
     camP = new THREE.Vector3(),
     camInit = true,
+    wxTold = false, // đã báo không lấy được thời tiết
     busy = false;
   function refit() {
     camInit = true;
@@ -1477,6 +1478,11 @@
       hour = real ? real.hour : clockAt(ms),
       rain = real ? real.rain : rainAt(ms),
       blink = t % 800 < 400;
+    if (real?.live) wxTold = false;
+    if (real?.failed && !wxTold && mode !== 'menu' && !busy) {
+      wxTold = true;
+      toast('Chưa lấy được thời tiết thật, tạm dùng mưa nắng của game', 'bad');
+    }
     if (roaming) return RO.frame(t, dt, ms, hour, rain, blink, real);
     if (mode === 'drive' && trip) {
       b.power = 1 + S.up.eng * 0.16;

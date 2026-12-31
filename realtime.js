@@ -97,24 +97,90 @@ const REAL = (() => {
     return { x: -q.east * c + q.north * s, y: q.up, z: q.east * s + q.north * c };
   }
 
-  // Giờ, mặt trời và thời tiết ở chỗ xe o đang đứng
+  // ---------- Thời tiết, lấy từ open-meteo.com ----------
+  const MIN = 60000;
+  // Mã thời tiết WMO: [các mã, chữ hiện ban ngày, chữ hiện ban đêm, mưa 0..1, sương mù 0..1]
+  const CODES = [
+    [[0, 1], 'nắng', 'trời quang', 0, 0],
+    [[2], 'ít mây', 'ít mây', 0, 0],
+    [[3], 'nhiều mây', 'nhiều mây', 0, 0],
+    [[45, 48], 'sương mù', 'sương mù', 0, 0.6],
+    [[51, 53, 55, 56, 57], 'mưa phùn', 'mưa phùn', 0.25, 0],
+    [[61, 66, 80], 'mưa nhỏ', 'mưa nhỏ', 0.4, 0],
+    [[63, 81], 'mưa vừa', 'mưa vừa', 0.7, 0],
+    [[65, 67, 82], 'mưa to', 'mưa to', 1, 0],
+    [[95, 96, 99], 'mưa dông', 'mưa dông', 1, 0],
+  ];
+  const kindOf = code => CODES.find(q => q[0].includes(code)) || CODES[1];
+  const wx = { code: null, cloud: 0, at: 0, lat: 0, lon: 0, next: 0, busy: false, failed: false };
+  const cur = { t: 0, live: false, rain: 0, cloud: 0.3, mist: 0 }; // giá trị đang hiện, đổi từ từ theo thời tiết mới
+  const kmOff = p => Math.hypot((p.lat - wx.lat) * 110.6, (p.lon - wx.lon) * 111.3 * Math.cos(p.lat * D));
+
+  // Hỏi lại sau 15 phút hoặc khi xe đi xa hơn 10 km. Chỉ gửi tọa độ xe trong game, làm tròn 2 chữ số.
+  async function ask(t, p) {
+    if (wx.busy || t < wx.next) return;
+    if (wx.code != null && t - wx.at < 15 * MIN && kmOff(p) < 10) return;
+    wx.busy = true;
+    try {
+      const r = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}&current=weather_code,cloud_cover`,
+        { signal: AbortSignal.timeout(8000) },
+      );
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const { weather_code: code, cloud_cover: cloud } = (await r.json()).current;
+      if (!isFinite(code + cloud) || code == null || cloud == null) throw new Error('thiếu dữ liệu');
+      Object.assign(wx, {
+        code,
+        cloud: clamp(cloud / 100, 0, 1),
+        at: t,
+        lat: p.lat,
+        lon: p.lon,
+        next: t + MIN / 3,
+        failed: false,
+      });
+    } catch {
+      wx.next = t + 2 * MIN;
+      wx.failed = true;
+    }
+    wx.busy = false;
+  }
+
+  // Giờ, mặt trời và thời tiết ở chỗ xe o đang đứng.
+  // live: đang có thời tiết thật; failed: không lấy được nên đang dùng mưa ngẫu nhiên của game
   function now(ms, o, free) {
-    if (api.fake?.ms) ms = api.fake.ms;
+    const F = api.fake,
+      t = Date.now();
+    if (F?.ms) ms = F.ms;
     const p = spot(o.x, o.z, o.s, free),
-      q = sun(ms, p.lat, p.lon),
-      rain = rainAt(ms);
+      q = sun(ms, p.lat, p.lon);
+    if (F?.code == null) ask(t, p);
+    const live = F?.code != null || (wx.code != null && t - wx.at < 120 * MIN),
+      code = F?.code ?? wx.code,
+      k = live && kindOf(code),
+      wild = live ? 0 : rainAt(ms),
+      to = live
+        ? { rain: k[3], mist: k[4], cloud: F?.code != null ? (F.cloud ?? [0.05, 0.2, 0.5][code] ?? 0.95) : wx.cloud }
+        : { rain: wild, mist: 0, cloud: 0.3 + wild * 0.6 },
+      gap = t - cur.t,
+      jump = F?.code != null || gap > 5000 || (live && !cur.live); // vừa bật hoặc vừa có dữ liệu thì hiện ngay
+    for (const n of ['rain', 'cloud', 'mist']) cur[n] = jump ? to[n] : cur[n] + clamp(to[n] - cur[n], -gap / 20000, gap / 20000);
+    cur.t = t;
+    cur.live = live;
     return {
       hour: hour(ms),
       dir: toGame(q, p.turn),
       alt: q.alt,
-      rain,
-      cloud: 0.3,
-      mist: 0,
-      text: rain > 0.15 ? 'mưa' : q.alt > 0 ? 'nắng' : 'trời quang',
+      rain: cur.rain,
+      cloud: cur.cloud,
+      mist: cur.mist,
+      text: live ? k[q.alt > 0 ? 1 : 2] : wild > 0.15 ? 'mưa' : q.alt > 0 ? 'nắng' : 'trời quang',
+      live,
+      failed: !live && wx.failed,
     };
   }
 
-  // fake: ép giờ để thử, gõ trong bảng điều khiển của trình duyệt, ví dụ REAL.fake = { ms: Date.parse('2026-12-31T17:15+07:00') }
+  // fake: ép giờ và thời tiết để thử, gõ trong bảng điều khiển của trình duyệt.
+  // Ví dụ REAL.fake = { ms: Date.parse('2026-12-31T17:15+07:00'), code: 0 }, thêm cloud: 0..1 nếu muốn
   const api = { PLACES, hour, sun, spot, toGame, now, fake: null };
   return api;
 })();

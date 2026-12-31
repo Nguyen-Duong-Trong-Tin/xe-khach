@@ -865,7 +865,7 @@ class Cruise {
     this.others(dt, ms);
     this.stream(false);
     const dark = Math.max(night.v, rain * 0.4),
-      on = night.v > 0.3 || rain > 0.4 || RM.M.inTun(c);
+      on = night.v > 0.3 || rain > 0.4 || real?.mist > 0.45 || RM.M.inTun(c);
     if (this.wasOn !== on) {
       this.wasOn = on;
       F.light = on;
@@ -1226,7 +1226,7 @@ class Cruise {
       const q = S.sky === 4 && REAL.now(Date.now(), this.c, true);
       A.toast(
         q
-          ? 'Giờ thật ' + this.clock(q.hour) + ', ' + q.text
+          ? 'Giờ thật ' + this.clock(q.hour) + (q.live ? ', ' + q.text : '')
           : ['Trời theo giờ chung', 'Buổi sáng', 'Hoàng hôn', 'Buổi tối'][S.sky],
         'good',
       );
