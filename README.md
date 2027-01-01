@@ -54,7 +54,10 @@ Muốn chơi qua link: vào **Settings → Pages**, chọn nhánh `main`, thư m
 Chọn "Giờ và thời tiết thật" ở mục Trời trong menu. Lựa chọn này dùng cho cả đi dạo và chạy chuyến, bốn lựa chọn còn lại chỉ dùng khi đi dạo.
 
 - Giờ theo giờ Việt Nam. Mặt trời mọc, lặn và đứng đúng chỗ theo ngày, giờ và nơi xe đang chạy.
-- Nắng, mây, mưa, sương mù lấy từ Open-Meteo theo nơi xe đang chạy, 15 phút hỏi lại một lần. Game chỉ gửi tọa độ của xe trong game. Mất mạng thì dùng mưa nắng ngẫu nhiên của game.
+- Thời tiết lấy theo chỗ xe đang chạy trong game, không phải chỗ người chơi đang ngồi. Cần Thơ mưa mà Vĩnh Long nắng thì chạy sang Vĩnh Long mưa sẽ tạnh dần.
+- Cách sân bay tới 15 km thì theo bản tin quan trắc METAR của sân bay đó, 10 phút hỏi lại một lần. Từ 25 km trở ra thì theo dự báo Open-Meteo đã lọc lại, 15 phút hoặc 10 km hỏi lại một lần. Ở giữa thì trộn dần hai nguồn.
+- Một nguồn hỏng thì dùng nguồn kia nếu được. Cả hai đều không được thì dùng mưa nắng ngẫu nhiên của game. Game chỉ gửi tọa độ của xe trong game.
+- Mưa rào rất cục bộ, nên vẫn có lúc trong game khác với đúng con đường ngoài đời, nhất là ở xa sân bay.
 - Muốn xem thử giờ khác, mở bảng điều khiển của trình duyệt (F12) và gõ `REAL.fake = { ms: Date.parse('2026-12-31T17:15+07:00'), code: 0 }`. Số `code` là mã thời tiết, xem bảng `CODES` trong `realtime.js`. Gõ `REAL.fake = null` để về giờ thật.
 
 ## Tệp nào làm gì
@@ -90,7 +93,10 @@ Chọn "Giờ và thời tiết thật" ở mục Trời trong menu. Lựa chọ
 | Tăng tốc, phanh, tỉ số truyền, độ bám của xe đi dạo | `RIDES` trong `rides.js` |
 | Màu xe | `PAINTS` trong `vehicles.js`, `sedan.js`, `moto.js` |
 | Màu nắng, màu trời, độ sáng của giờ thật | `SUNKEYS` trong `world.js`, mỗi độ cao mặt trời một dòng |
-| Mức mưa, sương mù của từng kiểu thời tiết thật | `CODES` trong `realtime.js` |
+| Sân bay dùng để lấy thời tiết thật | `PORTS` trong `realtime.js` |
+| Mức mưa, mây, sương mù của thời tiết thật | `readMetar` (sân bay) và `sift` (Open-Meteo) trong `realtime.js` |
+| Khoảng cách chuyển giữa hai nguồn thời tiết | `pick` trong `realtime.js` |
+| Mức mưa, sương mù khi xem thử bằng `REAL.fake` | `CODES` trong `realtime.js` |
 | Lượng xe trên đường | `Cruise.FEW` trong `cruise.js` |
 | Thêm chỗ xuất phát | `Cruise.SPOTS` trong `cruise.js` |
 | Tốc độ cho phép, bề rộng đường Cần Thơ – TP.HCM | `lines` trong `saigon.js`, mỗi đường một dòng |
@@ -114,6 +120,7 @@ Thêm đường mới vào `lines` thì để **cuối danh sách**, vì `mien.j
 - Game phát triển tiếp từ "Xe Khách Cánh Cò" của tác giả khác trên claude.ai.
 - Đường, sông và mật độ nhà được đo từ ảnh chụp bản đồ Google Maps và Street View. Ảnh gốc không nằm trong thư mục này.
 - [three.js](https://threejs.org) r158, giấy phép MIT.
-- Thời tiết từ [Open-Meteo](https://open-meteo.com), giấy phép CC BY 4.0 nên phải ghi nguồn. Gói miễn phí chỉ cho mục đích phi thương mại.
+- Bản tin METAR của sân bay lấy qua [VATSIM](https://vatsim.dev/api/metar-api), một cộng đồng mô phỏng bay. Chưa tìm thấy điều khoản riêng cho bên ngoài dùng, nên hỏi họ trước khi mở game cho nhiều người.
+- Dự báo thời tiết từ [Open-Meteo](https://open-meteo.com), giấy phép CC BY 4.0 nên phải ghi nguồn. Gói miễn phí chỉ cho mục đích phi thương mại.
 
 Vì hai điểm đầu, nên để repository ở chế độ **Private**. Trước khi mở công khai hoặc kiếm tiền từ game, cần hỏi lại tác giả gốc và xem điều khoản của Google Maps.
