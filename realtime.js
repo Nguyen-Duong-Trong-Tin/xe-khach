@@ -178,7 +178,7 @@ const REAL = (() => {
   const kindOf = code => CODES.find(q => q[0].includes(code)) || CODES[1];
   const km = (p, lat, lon) => Math.hypot((p.lat - lat) * 110.6, (p.lon - lon) * 111.3 * Math.cos(p.lat * D));
   const wx = { val: null, at: 0, lat: 0, lon: 0, next: 0, busy: false, failed: false }; // val: { rain, cloud, mist }
-  const cur = { t: 0, live: false, rain: 0, cloud: 0.3, mist: 0 }; // giá trị đang hiện, đổi từ từ theo thời tiết mới
+  const cur = { t: 0, lat: 0, lon: 0, live: false, settle: true, rain: 0, cloud: 0.3, mist: 0 }; // giá trị đang hiện, đổi từ từ theo thời tiết mới
   const wxOk = (t, p) => !!wx.val && t - wx.at < 120 * MIN && km(p, wx.lat, wx.lon) < 20;
 
   // Mô hình dự báo hay báo mưa phùn và nhiều mây khi trời đang nắng, nên phải lọc lại. Các ngưỡng đã đối chiếu với
@@ -227,6 +227,31 @@ const REAL = (() => {
     wx.busy = false;
   }
 
+  // Chọn nguồn theo chỗ xe: cách sân bay tới 15 km thì theo METAR, từ 25 km thì theo Open-Meteo, ở giữa thì trộn dần.
+  // Open-Meteo hỏng thì METAR dùng được tới 60 km. Không có nguồn nào thì trả về null.
+  function pick(t, p) {
+    let d = Infinity,
+      near = null;
+    for (const q of mt.list.values()) {
+      const k = km(p, ...PORTS[q.id]);
+      if (t - q.at <= 90 * MIN && k < d) {
+        d = k;
+        near = q;
+      }
+    }
+    const M = wxOk(t, p) ? wx.val : null,
+      w = !near ? 0 : M ? clamp((25 - d) / 10, 0, 1) : d < 60 ? 1 : 0;
+    if (!w) return M && { ...M, storm: false, from: 'model' };
+    const mix = n => (w < 1 ? M[n] + (near[n] - M[n]) * w : near[n]);
+    return {
+      rain: mix('rain'),
+      cloud: mix('cloud'),
+      mist: mix('mist'),
+      storm: near.storm && w >= 0.5,
+      from: w < 1 ? 'mix' : 'metar',
+    };
+  }
+
   // Chữ hiện ra, tính từ giá trị đang vẽ nên chữ và hình luôn khớp nhau
   function words({ rain, cloud, mist }, day, storm) {
     if (rain >= 0.1)
@@ -235,7 +260,8 @@ const REAL = (() => {
   }
 
   // Giờ, mặt trời và thời tiết ở chỗ xe o đang đứng.
-  // live: đang có thời tiết thật; failed: không lấy được nên đang dùng mưa ngẫu nhiên của game
+  // live: đang có thời tiết thật; failed: không lấy được nên đang dùng mưa ngẫu nhiên của game;
+  // from: nguồn đang dùng, 'metar', 'mix' (trộn hai nguồn), 'model' (Open-Meteo) hoặc 'game'
   function now(ms, o, free) {
     const F = api.fake,
       t = Date.now();
@@ -247,18 +273,19 @@ const REAL = (() => {
       ask(t, p);
     }
     const k = F?.code != null && kindOf(F.code),
-      live = !!k || wxOk(t, p),
+      W = k ? null : pick(t, p),
+      live = !!(k || W),
       wild = live ? 0 : rainAt(ms),
       to = k
         ? { rain: k[3], mist: k[4], cloud: F.cloud ?? [0.05, 0.2, 0.5][F.code] ?? 0.95 }
-        : live
-          ? wx.val
-          : { rain: wild, mist: 0, cloud: 0.3 + wild * 0.6 },
-      gap = t - cur.t,
-      jump = !!k || gap > 5000 || (live && !cur.live); // vừa bật hoặc vừa có dữ liệu thì hiện ngay
+        : W || { rain: wild, mist: 0, cloud: 0.3 + wild * 0.6 },
+      gap = t - cur.t;
+    // vừa bật hoặc vừa nhảy sang chỗ khác thì hiện ngay, cho tới khi hai nguồn trả lời xong
+    if (gap > 5000 || km(p, cur.lat, cur.lon) > 5) cur.settle = true;
+    const jump = k || cur.settle || (live && !cur.live);
     for (const n of ['rain', 'cloud', 'mist']) cur[n] = jump ? to[n] : cur[n] + clamp(to[n] - cur[n], -gap / 20000, gap / 20000);
-    cur.t = t;
-    cur.live = live;
+    if (mt.tried && !mt.busy && !wx.busy && (wx.failed || wxOk(t, p))) cur.settle = false;
+    Object.assign(cur, { t, live, lat: p.lat, lon: p.lon });
     return {
       hour: hour(ms),
       dir: toGame(q, p.turn),
@@ -266,9 +293,18 @@ const REAL = (() => {
       rain: cur.rain,
       cloud: cur.cloud,
       mist: cur.mist,
-      text: k ? k[q.alt > 0 ? 1 : 2] : live ? words(cur, q.alt > 0) : wild > 0.15 ? 'mưa' : q.alt > 0 ? 'nắng' : 'trời quang',
+      text: k
+        ? k[q.alt > 0 ? 1 : 2]
+        : live
+          ? words(cur, q.alt > 0, W.storm)
+          : wild > 0.15
+            ? 'mưa'
+            : q.alt > 0
+              ? 'nắng'
+              : 'trời quang',
       live,
-      failed: !live && wx.failed,
+      failed: !live && mt.tried && wx.failed,
+      from: W ? W.from : 'game',
     };
   }
 
