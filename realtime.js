@@ -99,6 +99,20 @@ const REAL = (() => {
 
   // ---------- Thời tiết quan trắc: bản tin METAR của sân bay, lấy từ metar.vatsim.net ----------
   const MIN = 60000;
+  // Tải về, chờ tối đa 8 nhịp 1 giây. Lúc dựng bản đồ máy có thể đứng hơn 8 giây, các nhịp bị dồn lại thành một
+  // nên trả lời đã về vẫn kịp đọc; đếm bằng AbortSignal.timeout thì hết hạn oan.
+  async function load(url, kind) {
+    const stop = new AbortController();
+    let n = 0;
+    const tick = setInterval(() => ++n >= 8 && stop.abort(), 1000);
+    try {
+      const r = await fetch(url, { signal: stop.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r[kind]();
+    } finally {
+      clearInterval(tick);
+    }
+  }
   // Mã sân bay: [vĩ độ, kinh độ]
   const PORTS = {
     VVTS: [10.82, 106.66], // Tân Sơn Nhất
@@ -146,9 +160,7 @@ const REAL = (() => {
     if (mt.busy || t < mt.next) return;
     mt.busy = true;
     try {
-      const r = await fetch('https://metar.vatsim.net/' + Object.keys(PORTS).join(), { signal: AbortSignal.timeout(8000) });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const L = (await r.text())
+      const L = (await load('https://metar.vatsim.net/' + Object.keys(PORTS).join(), 'text'))
         .split('\n')
         .map(q => readMetar(q, t))
         .filter(q => q && PORTS[q.id]);
@@ -211,14 +223,13 @@ const REAL = (() => {
     if (wx.val && t - wx.at < 15 * MIN && km(p, wx.lat, wx.lon) < 10) return;
     wx.busy = true;
     try {
-      const r = await fetch(
+      const o = await load(
         `https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}` +
           '&hourly=precipitation,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility' +
           `&models=best_match,${MODELS.join()}&past_hours=1&forecast_hours=3&timeformat=unixtime`,
-        { signal: AbortSignal.timeout(8000) },
+        'json',
       );
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const val = sift((await r.json()).hourly, t);
+      const val = sift(o.hourly, t);
       Object.assign(wx, { val, at: t, lat: p.lat, lon: p.lon, next: t + MIN / 3, failed: false });
     } catch {
       wx.next = t + 2 * MIN;
