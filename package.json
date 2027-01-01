@@ -5,7 +5,7 @@
   "description": "Game lái xe 3D từ Thốt Nốt, Trung An qua Cần Thơ lên TP.HCM, đúng khoảng cách ngoài đời",
   "scripts": {
     "start": "npx --yes http-server . -c-1 -p 8000 -o",
-    "format": "npx --yes prettier@3 --write \"*.js\" \"*.css\"",
-    "check": "node -e \"for (const f of require('fs').readdirSync('.').filter(f => f.endsWith('.js'))) require('child_process').execFileSync(process.execPath, ['--check', f], { stdio: 'inherit' }); console.log('Không có lỗi cú pháp')\""
+    "format": "npx --yes prettier@3 --write \"*.js\" \"*.css\" \"tools/**/*.js\"",
+    "check": "node -e \"for (const f of ['.', 'tools/ban-do'].flatMap(d => require('fs').readdirSync(d).filter(f => f.endsWith('.js')).map(f => d + '/' + f))) require('child_process').execFileSync(process.execPath, ['--check', f], { stdio: 'inherit' }); console.log('Không có lỗi cú pháp')\""
   }
 }
