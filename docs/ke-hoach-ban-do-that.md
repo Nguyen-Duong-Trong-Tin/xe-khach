@@ -146,7 +146,13 @@ Mỗi bước xong thì chạy `npm run check`, mở game xem không có lỗi t
 - Kiểm tra: tải lại game hai lần phải ra cùng một mã. Cố ý đổi màu một căn trong vùng thì mã phải khác; đổi một căn ở chợ thì mã không đổi.
 - Chụp sẵn ảnh trong game ở 5 chỗ đứng cố định trong vùng khóa để so sau này.
 
-### Bước 2: công cụ tải và xử lý, làm thử đường 921
+### Bước 2: công cụ tải và xử lý, làm thử đường 921 (xong)
+
+Kết quả: 5.292 nhà trong 150 m quanh 10,6 km đường, ghi được 5.363 khối (nền hình chữ L, chữ U cắt thành nhiều khối), 64 KB. Nhà mặt tiền mất vì vướng đường, nước, nhà khác: 105 trên 2.119 căn (4,96%). Không căn nào trên mặt đường, dưới nước hay trong vùng khóa. Khác với thiết kế ban đầu:
+
+- Dời theo độ lệch ngang làm hỏng khúc cua, nên đổi sang giữ nguyên "đi được bao xa, bên nào, cách tim đường bao nhiêu" so với đường thật rồi đặt lại theo đường trong game.
+- Tim đường trên OpenStreetMap và nền nhà vẽ từ hai ảnh vệ tinh, lệch nhau tới 5 m. Công cụ tự nhích tim đường cho đè lên ít nhà nhất.
+- Phải sửa rạch và cầu (phần đầu của bước 5) trước, vì rạch trong game đè lên 323 căn nhà thật, còn rạch trên OpenStreetMap chỉ đè 1 căn. Số liệu nằm trong `data/rach921.js`, do `tools/ban-do/rach.py` ghi ra.
 
 - Viết `tools/ban-do/` theo mục 4.2 đến 4.4. Xuất dữ liệu cho tuyến Trung An, khoảng 10 km, trừ vùng khóa.
 - Xuất thêm một ảnh nhìn từ trên xuống cho từng km: đường trong game, đường thật, nhà trước và sau khi dời.
