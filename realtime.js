@@ -97,8 +97,72 @@ const REAL = (() => {
     return { x: -q.east * c + q.north * s, y: q.up, z: q.east * s + q.north * c };
   }
 
-  // ---------- Thời tiết, lấy từ open-meteo.com ----------
+  // ---------- Thời tiết quan trắc: bản tin METAR của sân bay, lấy từ metar.vatsim.net ----------
   const MIN = 60000;
+  // Mã sân bay: [vĩ độ, kinh độ]
+  const PORTS = {
+    VVTS: [10.82, 106.66], // Tân Sơn Nhất
+    VVCT: [10.08, 105.71], // Cần Thơ
+    VVDN: [16.04, 108.2], // Đà Nẵng
+    VVPB: [16.4, 107.7], // Phú Bài
+    VVDL: [11.75, 108.37], // Liên Khương
+    VVCR: [12.0, 109.22], // Cam Ranh
+    VVNB: [21.22, 105.81], // Nội Bài
+  };
+
+  // Đọc một dòng METAR. t: giờ hiện tại (ms), để biết bản tin thuộc tháng nào. Không đọc được thì trả về null.
+  function readMetar(line, t) {
+    const m = /^(?:(?:METAR|SPECI|COR) )*(VV[A-Z]{2}) (\d\d)(\d\d)(\d\d)Z (.*)$/.exec(line.trim().replace(/=$/, ''));
+    if (!m || / NIL\b/.test(line)) return null;
+    const d = new Date(t);
+    let at = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), +m[2], +m[3], +m[4]);
+    if (at - t > 864e5) at = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, +m[2], +m[3], +m[4]);
+    let rain = 0,
+      cloud = 0,
+      mist = 0,
+      storm = false,
+      vis = 9999;
+    // phần sau NOSIG, BECMG, TEMPO là dự báo, không phải quan sát
+    for (const q of m[5].split(/ (?:NOSIG|BECMG|TEMPO|RMK)\b/)[0].split(' ')) {
+      let r;
+      if ((r = /^(FEW|SCT|BKN|OVC)(?:\d{3}|\/{3})/.exec(q)))
+        cloud = Math.max(cloud, { FEW: 0.15, SCT: 0.35, BKN: 0.75, OVC: 1 }[r[1]]);
+      else if (/^VV(?:\d{3}|\/{3})$/.test(q)) cloud = 1;
+      else if (/^\d{4}(?:NDV)?$/.test(q)) vis = Math.min(vis, +q.slice(0, 4));
+      else if ((r = /^([-+]?)((?:TS|SH|DZ|RA|GR|GS)+)$/.exec(q))) {
+        if (r[2].includes('TS')) storm = true;
+        if (r[2].includes('RA')) rain = Math.max(rain, { '-': 0.4, '': 0.7, '+': 1 }[r[1]]);
+        else if (r[2].includes('DZ')) rain = Math.max(rain, { '-': 0.15, '': 0.25, '+': 0.4 }[r[1]]);
+      } else if (/^(?:BC|MI|PR|FZ)?FG$/.test(q)) mist = Math.max(mist, /^(?:BC|MI|PR)/.test(q) ? 0.25 : 0.6);
+    }
+    if (!rain && vis < 5000) mist = Math.max(mist, (1 - vis / 5000) * 0.6);
+    if (rain) cloud = Math.max(cloud, 0.6);
+    return { id: m[1], at, rain, cloud, mist, storm };
+  }
+
+  const mt = { list: new Map(), next: 0, busy: false, tried: false }; // mã sân bay -> bản tin mới nhất
+  // Một lần hỏi lấy đủ các sân bay. 10 phút hỏi lại, lỗi thì 2 phút sau thử lại.
+  async function askMetar(t) {
+    if (mt.busy || t < mt.next) return;
+    mt.busy = true;
+    try {
+      const r = await fetch('https://metar.vatsim.net/' + Object.keys(PORTS).join(), { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const L = (await r.text())
+        .split('\n')
+        .map(q => readMetar(q, t))
+        .filter(q => q && PORTS[q.id]);
+      if (!L.length) throw new Error('thiếu dữ liệu');
+      for (const q of L) if (!(mt.list.get(q.id)?.at > q.at)) mt.list.set(q.id, q);
+      mt.next = t + 10 * MIN;
+    } catch {
+      mt.next = t + 2 * MIN;
+    }
+    mt.busy = false;
+    mt.tried = true;
+  }
+
+  // ---------- Thời tiết, lấy từ open-meteo.com ----------
   // Mã thời tiết WMO: [các mã, chữ hiện ban ngày, chữ hiện ban đêm, mưa 0..1, sương mù 0..1]
   const CODES = [
     [[0, 1], 'nắng', 'trời quang', 0, 0],
@@ -153,7 +217,10 @@ const REAL = (() => {
     if (F?.ms) ms = F.ms;
     const p = spot(o.x, o.z, o.s, free),
       q = sun(ms, p.lat, p.lon);
-    if (F?.code == null) ask(t, p);
+    if (F?.code == null) {
+      askMetar(t);
+      ask(t, p);
+    }
     const live = F?.code != null || (wx.code != null && t - wx.at < 120 * MIN),
       code = F?.code ?? wx.code,
       k = live && kindOf(code),
@@ -181,7 +248,7 @@ const REAL = (() => {
 
   // fake: ép giờ và thời tiết để thử, gõ trong bảng điều khiển của trình duyệt.
   // Ví dụ REAL.fake = { ms: Date.parse('2026-12-31T17:15+07:00'), code: 0 }, thêm cloud: 0..1 nếu muốn
-  const api = { PLACES, hour, sun, spot, toGame, now, fake: null };
+  const api = { PLACES, hour, sun, spot, toGame, readMetar, now, fake: null };
   return api;
 })();
 if (typeof module !== 'undefined') module.exports.REAL = REAL;
