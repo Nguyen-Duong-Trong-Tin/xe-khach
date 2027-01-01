@@ -176,37 +176,62 @@ const REAL = (() => {
     [[95, 96, 99], 'mưa dông', 'mưa dông', 1, 0],
   ];
   const kindOf = code => CODES.find(q => q[0].includes(code)) || CODES[1];
-  const wx = { code: null, cloud: 0, at: 0, lat: 0, lon: 0, next: 0, busy: false, failed: false };
+  const km = (p, lat, lon) => Math.hypot((p.lat - lat) * 110.6, (p.lon - lon) * 111.3 * Math.cos(p.lat * D));
+  const wx = { val: null, at: 0, lat: 0, lon: 0, next: 0, busy: false, failed: false }; // val: { rain, cloud, mist }
   const cur = { t: 0, live: false, rain: 0, cloud: 0.3, mist: 0 }; // giá trị đang hiện, đổi từ từ theo thời tiết mới
-  const kmOff = p => Math.hypot((p.lat - wx.lat) * 110.6, (p.lon - wx.lon) * 111.3 * Math.cos(p.lat * D));
+  const wxOk = (t, p) => !!wx.val && t - wx.at < 120 * MIN && km(p, wx.lat, wx.lon) < 20;
+
+  // Mô hình dự báo hay báo mưa phùn và nhiều mây khi trời đang nắng, nên phải lọc lại. Các ngưỡng đã đối chiếu với
+  // bản tin sân bay. H: phần hourly của Open-Meteo, t: giờ hiện tại (ms). Thiếu số liệu thì ném lỗi.
+  const MODELS = ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'jma_seamless'];
+  function sift(H, t) {
+    let i = 0;
+    H.time.forEach((q, k) => {
+      if (Math.abs(q * 1000 - t) < Math.abs(H.time[i] * 1000 - t)) i = k;
+    });
+    const get = n => H[n]?.[i] ?? null,
+      mm = MODELS.map(m => get('precipitation_' + m)).filter(v => v != null),
+      [low, mid, high] = ['low', 'mid', 'high'].map(n => get(`cloud_cover_${n}_best_match`)),
+      vis = get('visibility_best_match');
+    if (!(Math.abs(H.time[i] * 1000 - t) < 90 * MIN) || !mm.length || (low ?? mid ?? high) == null)
+      throw new Error('thiếu dữ liệu');
+    const wet = mm.filter(v => v >= 0.5), // ít nhất 2 mô hình cùng báo thì mới tin là mưa
+      mean = wet.reduce((a, v) => a + v, 0) / wet.length,
+      rain = wet.length < 2 ? 0 : mean < 1 ? 0.25 : mean < 2.5 ? 0.4 : mean < 7.5 ? 0.7 : 1;
+    return {
+      rain,
+      cloud: clamp(Math.max(low / 100, (mid * 0.7) / 100, (high * 0.2) / 100, rain ? 0.6 : 0), 0, 1), // mây cao mỏng, nắng vẫn xuyên qua
+      mist: !rain && vis != null && vis < 1000 ? 0.6 : 0,
+    };
+  }
 
   // Hỏi lại sau 15 phút hoặc khi xe đi xa hơn 10 km. Chỉ gửi tọa độ xe trong game, làm tròn 2 chữ số.
   async function ask(t, p) {
     if (wx.busy || t < wx.next) return;
-    if (wx.code != null && t - wx.at < 15 * MIN && kmOff(p) < 10) return;
+    if (wx.val && t - wx.at < 15 * MIN && km(p, wx.lat, wx.lon) < 10) return;
     wx.busy = true;
     try {
       const r = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}&current=weather_code,cloud_cover`,
+        `https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}` +
+          '&hourly=precipitation,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility' +
+          `&models=best_match,${MODELS.join()}&past_hours=1&forecast_hours=3&timeformat=unixtime`,
         { signal: AbortSignal.timeout(8000) },
       );
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      const { weather_code: code, cloud_cover: cloud } = (await r.json()).current;
-      if (!isFinite(code + cloud) || code == null || cloud == null) throw new Error('thiếu dữ liệu');
-      Object.assign(wx, {
-        code,
-        cloud: clamp(cloud / 100, 0, 1),
-        at: t,
-        lat: p.lat,
-        lon: p.lon,
-        next: t + MIN / 3,
-        failed: false,
-      });
+      const val = sift((await r.json()).hourly, t);
+      Object.assign(wx, { val, at: t, lat: p.lat, lon: p.lon, next: t + MIN / 3, failed: false });
     } catch {
       wx.next = t + 2 * MIN;
       wx.failed = true;
     }
     wx.busy = false;
+  }
+
+  // Chữ hiện ra, tính từ giá trị đang vẽ nên chữ và hình luôn khớp nhau
+  function words({ rain, cloud, mist }, day, storm) {
+    if (rain >= 0.1)
+      return storm ? 'mưa dông' : rain < 0.3 ? 'mưa phùn' : rain < 0.55 ? 'mưa nhỏ' : rain < 0.85 ? 'mưa vừa' : 'mưa to';
+    return mist >= 0.3 ? 'sương mù' : cloud >= 0.5 ? 'nhiều mây' : cloud >= 0.25 ? 'ít mây' : day ? 'nắng' : 'trời quang';
   }
 
   // Giờ, mặt trời và thời tiết ở chỗ xe o đang đứng.
@@ -221,15 +246,16 @@ const REAL = (() => {
       askMetar(t);
       ask(t, p);
     }
-    const live = F?.code != null || (wx.code != null && t - wx.at < 120 * MIN),
-      code = F?.code ?? wx.code,
-      k = live && kindOf(code),
+    const k = F?.code != null && kindOf(F.code),
+      live = !!k || wxOk(t, p),
       wild = live ? 0 : rainAt(ms),
-      to = live
-        ? { rain: k[3], mist: k[4], cloud: F?.code != null ? (F.cloud ?? [0.05, 0.2, 0.5][code] ?? 0.95) : wx.cloud }
-        : { rain: wild, mist: 0, cloud: 0.3 + wild * 0.6 },
+      to = k
+        ? { rain: k[3], mist: k[4], cloud: F.cloud ?? [0.05, 0.2, 0.5][F.code] ?? 0.95 }
+        : live
+          ? wx.val
+          : { rain: wild, mist: 0, cloud: 0.3 + wild * 0.6 },
       gap = t - cur.t,
-      jump = F?.code != null || gap > 5000 || (live && !cur.live); // vừa bật hoặc vừa có dữ liệu thì hiện ngay
+      jump = !!k || gap > 5000 || (live && !cur.live); // vừa bật hoặc vừa có dữ liệu thì hiện ngay
     for (const n of ['rain', 'cloud', 'mist']) cur[n] = jump ? to[n] : cur[n] + clamp(to[n] - cur[n], -gap / 20000, gap / 20000);
     cur.t = t;
     cur.live = live;
@@ -240,7 +266,7 @@ const REAL = (() => {
       rain: cur.rain,
       cloud: cur.cloud,
       mist: cur.mist,
-      text: live ? k[q.alt > 0 ? 1 : 2] : wild > 0.15 ? 'mưa' : q.alt > 0 ? 'nắng' : 'trời quang',
+      text: k ? k[q.alt > 0 ? 1 : 2] : live ? words(cur, q.alt > 0) : wild > 0.15 ? 'mưa' : q.alt > 0 ? 'nắng' : 'trời quang',
       live,
       failed: !live && wx.failed,
     };
