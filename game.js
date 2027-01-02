@@ -1474,16 +1474,15 @@
     frameN++;
     if (thumbs.length && mode === 'menu' && !busy) snap(thumbs.shift());
     const roaming = mode === 'roam',
-      real = S.sky === 4 ? REAL.now(ms, roaming ? RO.c : b, roaming) : null, // giờ thật, dùng cho cả đi dạo và chạy chuyến
-      hour = real ? real.hour : clockAt(ms),
-      rain = real ? real.rain : rainAt(ms),
+      real = REAL.sky(S.sky || 0, ms, roaming ? RO.c : b, roaming), // giờ, mặt trời, thời tiết theo lựa chọn ở menu
+      { hour, rain } = real,
       blink = t % 800 < 400;
-    if (real?.live) wxTold = false;
-    if (real?.failed && !wxTold && mode !== 'menu' && !busy) {
+    if (real.live) wxTold = false;
+    if (real.failed && !wxTold && mode !== 'menu' && !busy) {
       wxTold = true;
       toast('Chưa lấy được thời tiết thật, tạm dùng mưa nắng của game', 'bad');
     }
-    if (roaming) return RO.frame(t, dt, ms, hour, rain, blink, real);
+    if (roaming) return RO.frame(t, dt, ms, blink, real);
     if (mode === 'drive' && trip) {
       b.power = 1 + S.up.eng * 0.16;
       const inp = {
@@ -1557,7 +1556,7 @@
         scene.remove(m);
         cars.delete(k);
       }
-    const mist = Math.max(RT.mist ? lerpKeys(RT.mist, b.s) : 0, real ? real.mist : 0),
+    const mist = Math.max(RT.mist ? lerpKeys(RT.mist, b.s) : 0, real.mist),
       isDark = night.v > 0.35 || rain > 0.4 || mist > 0.45;
     if (wasNight !== isDark) {
       wasNight = isDark;
@@ -1610,17 +1609,7 @@
     camera(t, dt, y);
     const inCab = mode === 'drive' && camMode === 0 && !falling;
     cabin.g.visible = inCab;
-    sky.update(
-      hour,
-      rain,
-      cam.position,
-      { x: b.x + Math.sin(b.h) * 22, y, z: b.z + Math.cos(b.h) * 22 },
-      { x: sh * b.v, z: ch * b.v },
-      dt,
-      t / 1000,
-      mist,
-      real,
-    );
+    sky.update(real, cam.position, { x: b.x + sh * 22, y, z: b.z + ch * 22 }, t / 1000, mist, { x: sh * b.v, z: ch * b.v }, dt);
     if (inCab) cabin.update(b, F, dt, rain, F.wip, blink, limitAt(b.s));
     if (mode === 'drive' && frameN % 2 === 0) mirror(frameN % 4 === 0 ? 1 : -1);
     model.ext.visible = !inCab;
@@ -1961,7 +1950,8 @@
       String(Math.floor(hour)).padStart(2, '0') +
         ':' +
         String(Math.floor((hour % 1) * 60)).padStart(2, '0') +
-        (real ? ', ' + real.text : '') +
+        ', ' +
+        real.text +
         ', ' +
         vnd(S.money),
     );
@@ -2277,7 +2267,7 @@
     };
     $('flows').append(q);
   });
-  ['Giờ chung', 'Buổi sáng', 'Hoàng hôn', 'Buổi tối', 'Giờ và thời tiết thật'].forEach((n, i) => {
+  REAL.SKIES.forEach(([n], i) => {
     const q = el('button', '', n);
     q.type = 'button';
     q.setAttribute('role', 'radio');

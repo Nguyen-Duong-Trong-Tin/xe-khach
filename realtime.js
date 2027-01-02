@@ -1,4 +1,4 @@
-// Giờ thật và thời tiết thật (S.sky === 4). Nạp sau core.js. Không đụng DOM lúc nạp nên thử được bằng node.
+// Giờ, mặt trời, thời tiết của mọi lựa chọn ở mục Trời; giờ thật và thời tiết thật là lựa chọn số 4. Nạp sau core.js. Không đụng DOM lúc nạp nên thử được bằng node.
 // Trục của game: x tăng về phía tây, z tăng về phía bắc, y hướng lên.
 const REAL = (() => {
   const D = Math.PI / 180;
@@ -319,9 +319,43 @@ const REAL = (() => {
     };
   }
 
+  // Các lựa chọn ở mục Trời: [tên, giờ, mưa, mây, đường đã ướt sẵn]. Số 0 là giờ chung của game, số 4 là giờ và thời tiết thật.
+  // Máy người chơi lưu số thứ tự, nên thêm lựa chọn mới thì để cuối danh sách.
+  const SKIES = [
+      ['Giờ chung'],
+      ['Buổi sáng', 7.6, 0, 0.2, 0],
+      ['Hoàng hôn', 17.25, 0, 0.35, 0],
+      ['Buổi tối', 20.5, 0, 0.15, 0],
+      ['Giờ và thời tiết thật'],
+    ],
+    DAY0 = Date.UTC(2026, 11, 30, 17); // 0 giờ ngày 31/12/2026 ở Việt Nam, ngày cố định để mỗi lựa chọn lúc nào cũng ra một màu trời
+  // Trời theo lựa chọn k. Các lựa chọn có giờ sẵn chỉ dùng khi đi dạo (free), chạy chuyến thì theo giờ chung.
+  // soak: 1 là đường ướt và có vũng sẵn, 0 là khô hẳn, không có thì đường tự ướt dần khi mưa và khô dần khi tạnh
+  function sky(k, ms, o, free) {
+    if (k === 4) return now(ms, o, free);
+    const q = free && SKIES[k]?.length > 1 ? SKIES[k] : null,
+      h = q ? q[1] : clockAt(ms),
+      rain = q ? q[2] : rainAt(ms),
+      cloud = q ? q[3] : 0.2 + rain * 0.7,
+      // ngày của giờ chung dài từ 5 giờ 24 đến 18 giờ 36, co lại cho khớp lúc mặt trời mọc và lặn ngoài đời
+      real = q ? h : Math.abs(h - 12) < 6.6 ? 11.96 + (h - 12) * 0.87 : 23.96 + ((h < 12 ? h + 24 : h) - 24) * 1.16,
+      p = spot(o.x, o.z, o.s, free),
+      s = sun(DAY0 + real * 36e5, p.lat, p.lon);
+    return {
+      hour: h,
+      dir: toGame(s, p.turn),
+      alt: s.alt,
+      rain,
+      cloud,
+      mist: 0,
+      soak: q?.[4],
+      text: words({ rain, cloud, mist: 0 }, s.alt > 0),
+    };
+  }
+
   // fake: ép giờ và thời tiết để thử, gõ trong bảng điều khiển của trình duyệt.
   // Ví dụ REAL.fake = { ms: Date.parse('2026-12-31T17:15+07:00'), code: 0 }, thêm cloud: 0..1 nếu muốn
-  const api = { PLACES, hour, sun, spot, toGame, readMetar, now, fake: null };
+  const api = { PLACES, SKIES, hour, sun, spot, toGame, readMetar, now, sky, fake: null };
   return api;
 })();
 if (typeof module !== 'undefined') module.exports.REAL = REAL;

@@ -850,16 +850,13 @@ class Cruise {
     return u < 0; // chỉ xe phía sau mới phải hãm, xe phía trước cứ đi tiếp
   }
   // ---------- Khung hình ----------
-  frame(t, dt, ms, hour, rain, blink, real = null) {
+  frame(t, dt, ms, blink, real) {
     const { A } = this,
       c = this.c,
       K = A.keys,
       F = this.F;
+    const { hour, rain } = real;
     this.dt = dt;
-    if (!real) {
-      hour = [hour, 8.3, 17.55, 20.5][A.S.sky || 0];
-      if (A.S.sky) rain = 0;
-    }
     const inp = { gas: K.gas, brake: K.brake, boost: K.boost, steer: (K.right ? 1 : 0) - (K.left ? 1 : 0) };
     this.lost = false;
     if (A.playing()) for (let u = dt; u > 1e-5; u -= 1 / 120) this.step(Math.min(u, 1 / 120), inp);
@@ -868,7 +865,7 @@ class Cruise {
     this.others(dt, ms);
     this.stream(false);
     const dark = Math.max(night.v, rain * 0.4),
-      on = night.v > 0.3 || rain > 0.4 || real?.mist > 0.45 || RM.M.inTun(c);
+      on = night.v > 0.3 || rain > 0.4 || real.mist > 0.45 || RM.M.inTun(c);
     if (this.wasOn !== on) {
       this.wasOn = on;
       F.light = on;
@@ -908,15 +905,13 @@ class Cruise {
     A.world.lights(ms);
     RM.use(RM.c8);
     A.sky.update(
-      hour,
-      rain,
+      real,
       A.cam.position,
       { x: c.x + sh * 18, y: c.y, z: c.z + ch * 18 },
+      t / 1000,
+      real.mist,
       { x: sh * c.v, z: ch * c.v },
       dt,
-      t / 1000,
-      real ? real.mist : 0,
-      real,
     );
     if (inside) {
       this.fr = (this.fr || 0) + 1;
@@ -1225,13 +1220,15 @@ class Cruise {
       A.save();
       A.toast(S.asst ? 'Bật tự ôm theo đường' : 'Tắt tự ôm theo đường, bạn tự giữ lái', S.asst ? 'good' : '');
     } else if (k === 'sky') {
-      S.sky = ((S.sky || 0) + 1) % 5;
+      S.sky = ((S.sky || 0) + 1) % REAL.SKIES.length;
       A.save();
       const q = S.sky === 4 && REAL.now(Date.now(), this.c, true);
       A.toast(
         q
           ? 'Giờ thật ' + this.clock(q.hour) + (q.live ? ', ' + q.text : '')
-          : ['Trời theo giờ chung', 'Buổi sáng', 'Hoàng hôn', 'Buổi tối'][S.sky],
+          : S.sky
+            ? REAL.SKIES[S.sky][0]
+            : 'Trời theo giờ chung',
         'good',
       );
     }
@@ -1485,7 +1482,7 @@ class Cruise {
         : 'Số ' + (c.gear === 'D' && v ? 'D' + c.g : c.gear),
     );
     setT('fuel', S.asst === 0 ? 'Tự giữ lái' : 'Tự ôm đường');
-    setT('clock', this.clock(hour) + (real ? ', ' + real.text : ''));
+    setT('clock', this.clock(hour) + ', ' + real.text);
     $('here').hidden = true;
     const m = $('gps').getContext('2d');
     this.paint(m, { x: 0, y: 0, w: 360, h: 260, cx: c.x, cz: c.z, k: 0.85, a: c.h, sy: 0.68, mini: true });
