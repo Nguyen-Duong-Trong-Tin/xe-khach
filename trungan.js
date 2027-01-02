@@ -1020,9 +1020,12 @@
   // ---------- Cảnh ----------
   function prep() {
     if (!MAT.skin)
-      MAT.skin = new THREE.MeshLambertMaterial({ vertexColors: true, map: skinTex(), alphaTest: 0.45, side: THREE.DoubleSide });
+      MAT.skin = DH.wall(
+        new THREE.MeshLambertMaterial({ vertexColors: true, map: skinTex(), alphaTest: 0.45, side: THREE.DoubleSide }),
+        'skin',
+      );
     MAT.tag ||= {}; // bảng hiệu dùng chung ảnh chữ
-    if (!MAT.lane)
+    if (!MAT.lane) {
       MAT.lane = new THREE.MeshLambertMaterial({
         map: canvasTex(
           512,
@@ -1066,7 +1069,9 @@
           true,
         ),
       });
-    if (!MAT.hoa)
+      MAT.lane = DH.road(MAT.lane, 'lane');
+    }
+    if (!MAT.hoa) {
       MAT.hoa = new THREE.MeshLambertMaterial({
         vertexColors: true,
         map: canvasTex(
@@ -1108,6 +1113,8 @@
           true,
         ),
       });
+      MAT.hoa = DH.road(MAT.hoa, 'hoa');
+    }
     const fix = s => s > RT.K.A9 - 372 && s < RT.K.A9 + 232,
       at9 = L => L.map(s => RT.K.A9 + s - 4499.6).filter(s => s > 0);
     RT.fix = fix;

@@ -174,7 +174,7 @@ const MOTO = {
   class MotoModel {
     constructor(gl, ci, fine) {
       const e = SCAR.env(gl),
-        M = (o, C = THREE.MeshStandardMaterial) => new C({ envMap: e, side: THREE.DoubleSide, ...o });
+        M = (o, C = THREE.MeshStandardMaterial) => DH.shine(new C({ envMap: e, side: THREE.DoubleSide, ...o }));
       this.m = {
         paint: fine
           ? M({ metalness: 0.3, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.06 }, THREE.MeshPhysicalMaterial)
@@ -1062,7 +1062,7 @@ const MOTO = {
       set('tail', f.brake ? L.tail.on : f.light ? L.dim.on : L.tail.off);
       set('L', f.left && blink ? L.ind.on : L.ind.off);
       set('R', f.right && blink ? L.ind.on : L.ind.off);
-      const k = 1 - dark * 0.86;
+      const k = DH.on.sky ? 1 : 1 - dark * 0.86; // soi trời thật thì trời tối là vỏ xe tự tối theo
       for (const n of ['paint', 'stripe', 'gloss', 'metal', 'rim', 'visor']) this.m[n].envMapIntensity = k;
     }
     screen(o) {

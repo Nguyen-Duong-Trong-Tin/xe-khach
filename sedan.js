@@ -267,7 +267,7 @@ const SCAR = {
   class SedanModel {
     constructor(gl, ci, fine) {
       const e = SCAR.env(gl),
-        M = (o, C = THREE.MeshStandardMaterial) => new C({ envMap: e, ...o });
+        M = (o, C = THREE.MeshStandardMaterial) => DH.shine(new C({ envMap: e, ...o }));
       this.m = {
         paint: fine
           ? M({ metalness: 0.35, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.04 }, THREE.MeshPhysicalMaterial)
@@ -618,7 +618,7 @@ const SCAR = {
       set('L', f.left && blink ? L.ind.on : L.ind.off);
       set('R', f.right && blink ? L.ind.on : L.ind.off);
       set('rev', f.rev ? L.rev.on : L.rev.off);
-      const k = 1 - dark * 0.86;
+      const k = DH.on.sky ? 1 : 1 - dark * 0.86; // soi trời thật thì trời tối là vỏ xe tự tối theo
       for (const n of ['paint', 'glass', 'chrome', 'rim', 'gloss']) this.m[n].envMapIntensity = k;
       this.wheel.rotation.z = -steer * 8;
       this.glow.color.set('#c98f3a').multiplyScalar(0.45 + dark * 0.75);

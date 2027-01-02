@@ -11,7 +11,7 @@
 <body>
 <canvas id="view" aria-label="Cảnh lái xe 3D"></canvas>
 <div id="load"><b>Xe Khách Cánh Cò</b><span id="loadText">Đang dựng đường…</span></div>
-<div id="top"><span id="net">Đang kết nối…</span><claude-people></claude-people><claude-share></claude-share><button id="mute" type="button">Tắt tiếng</button></div>
+<div id="top"><span id="fps" hidden></span><span id="net">Đang kết nối…</span><claude-people></claude-people><claude-share></claude-share><button id="mute" type="button">Tắt tiếng</button></div>
 
 <main id="menu" hidden>
   <header><h1>Xe Khách Cánh Cò</h1><p id="where"></p></header>
@@ -19,7 +19,7 @@
   <section id="own"><h2>Đi dạo</h2><p>Chạy tự do từ Thốt Nốt, Trung An về Cần Thơ rồi lên TP.HCM, đúng khoảng cách ngoài đời. Không khách, không giờ giấc, không phạt.</p>
     <b id="ridesT">Chọn xe</b><div id="rides" role="radiogroup" aria-labelledby="ridesT"></div><p id="rideNote"></p><b>Màu xe</b><div id="carPaints" role="radiogroup" aria-label="Màu xe"></div>
     <b id="flowsT">Xe trên đường</b><div id="flows" role="radiogroup" aria-labelledby="flowsT"></div><p id="flowNote"></p>
-    <button id="stroll" type="button" class="main">Lên xe đi dạo</button><b>Trời</b><div id="skies" role="radiogroup" aria-label="Trời"></div><p id="skyNote">Giờ và thời tiết thật dùng cho cả chạy chuyến. Các lựa chọn còn lại chỉ dùng khi đi dạo. Thời tiết: METAR qua VATSIM và Open-Meteo.</p><b>Bắt đầu ở chỗ khác</b><div id="spots"></div></section>
+    <button id="stroll" type="button" class="main">Lên xe đi dạo</button><b>Trời</b><div id="skies" role="radiogroup" aria-label="Trời"></div><p id="skyNote">Giờ và thời tiết thật dùng cho cả chạy chuyến. Các lựa chọn còn lại chỉ dùng khi đi dạo. Thời tiết: METAR qua VATSIM và Open-Meteo.</p><div id="looksBox"><b id="looksT">Hình ảnh</b><div id="looks" role="radiogroup" aria-labelledby="looksT"></div><p id="lookNote"></p></div><b>Bắt đầu ở chỗ khác</b><div id="spots"></div></section>
   <section id="board"><h2>Bảng giờ xuất bến</h2><div id="routes" role="group" aria-label="Chọn tuyến"></div><p id="routeNote"></p><ul id="trips"></ul></section>
   <section id="garage"><h2>Gara</h2><div id="service"></div><ul id="ups"></ul><b id="gboxT">Hộp số</b><div id="gbox" role="radiogroup" aria-labelledby="gboxT"><button type="button" role="radio" data-g="0">Số tự động</button><button type="button" role="radio" data-g="1">Số sàn</button></div><div id="paints" role="radiogroup" aria-label="Màu xe"></div>
     <label for="nick">Tên tài xế (người chơi khác sẽ thấy)</label><input id="nick" maxlength="14" autocomplete="off" spellcheck="false"></section>
@@ -52,6 +52,7 @@
 <script src="core.js"></script>
 <script src="realtime.js"></script>
 <script src="map.js"></script>
+<script src="dohoa.js"></script>
 <script src="world.js"></script>
 <script src="town.js"></script>
 <script src="trungan.js"></script>

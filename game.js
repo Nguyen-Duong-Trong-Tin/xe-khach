@@ -553,6 +553,7 @@
       ['− +', 'Giữ chậm hơn, nhanh hơn 5 km/h'],
       ['J', 'Bật, tắt xe tự ôm theo đường'],
       ['Y', 'Đổi trời: sáng, hoàng hôn, tối, giờ thật'],
+      ['I', 'Hiện, ẩn số khung hình mỗi giây và độ nét đang vẽ'],
       ['U', 'Đổi lượng xe trên đường: bình thường, ít, cực ít'],
       ['T', 'Đưa xe về giữa làn'],
       ['Q E', 'Xi nhan'],
@@ -583,6 +584,7 @@
     ['M', 'Mở, đóng bản đồ lớn (hoặc bấm vào GPS)'],
     ['U', 'Đổi lượng xe trên đường: bình thường, ít, cực ít'],
     ['G', 'Đổ dầu, sửa xe ở trạm dừng'],
+    ['I', 'Hiện, ẩn số khung hình mỗi giây và độ nét đang vẽ'],
     ['T', 'Gọi cứu hộ (500.000 đ)'],
   ];
   const keyHelp = () =>
@@ -707,6 +709,12 @@
   }
   addEventListener('keydown', e => {
     if ((mode !== 'drive' && mode !== 'roam') || e.ctrlKey || e.metaKey) return;
+    if (e.code === 'KeyI') {
+      if (e.repeat) return;
+      S.fps = !S.fps;
+      $('fps').hidden = !S.fps;
+      return save();
+    }
     if (mode === 'roam' && (e.code === 'KeyJ' || e.code === 'KeyY')) {
       e.preventDefault();
       if (!e.repeat) RO.tap(e.code === 'KeyJ' ? 'asst' : 'sky');
@@ -1441,6 +1449,7 @@
   let last = now(),
     frameN = 0,
     uiAt = 0,
+    fpsAt = 0,
     saveAt = 0,
     acc = 0,
     cy = 0,
@@ -1481,6 +1490,11 @@
     if (real.failed && !wxTold && mode !== 'menu' && !busy) {
       wxTold = true;
       toast('Chưa lấy được thời tiết thật, tạm dùng mưa nắng của game', 'bad');
+    }
+    if (S.fps && t > fpsAt) {
+      const q = DH.stat();
+      fpsAt = t + 500;
+      $('fps').textContent = `${q.fps} khung hình/giây${q.w ? `, nét ${Math.round(q.res * 100)}% (${q.w}×${q.h})` : ''}`;
     }
     if (roaming) return RO.frame(t, dt, ms, blink, real);
     if (mode === 'drive' && trip) {
@@ -1609,15 +1623,28 @@
     camera(t, dt, y);
     const inCab = mode === 'drive' && camMode === 0 && !falling;
     cabin.g.visible = inCab;
-    sky.update(real, cam.position, { x: b.x + sh * 22, y, z: b.z + ch * 22 }, t / 1000, mist, { x: sh * b.v, z: ch * b.v }, dt);
+    sky.update(real, cam.position, { x: b.x + sh * 22, y, z: b.z + ch * 22 }, t / 1000, mist);
     if (inCab) cabin.update(b, F, dt, rain, F.wip, blink, limitAt(b.s));
     if (mode === 'drive' && frameN % 2 === 0) mirror(frameN % 4 === 0 ? 1 : -1);
     model.ext.visible = !inCab;
     model.wheels.forEach(w => {
       w.visible = !inCab;
     });
-    sky.rain.visible = rain > 0.03;
-    gl.render(scene, cam);
+    DH.ve({
+      gl,
+      scene,
+      cam,
+      sky,
+      t,
+      dt,
+      real,
+      inside: inCab,
+      ride: RIDES.coach,
+      car: b,
+      g: model.g,
+      y,
+      pitch: Math.atan(g),
+    });
     audioStep(rain, dt);
     if (t > uiAt) {
       uiAt = t + 120;
@@ -2118,6 +2145,8 @@
     $('stroll').textContent = S.roam ? 'Đi dạo tiếp chỗ đang đứng' : 'Lên xe đi dạo';
     rides();
     [...$('skies').children].forEach((q, i) => q.setAttribute('aria-checked', i === (S.sky || 0)));
+    [...$('looks').children].forEach((q, i) => q.setAttribute('aria-checked', i === DH.look));
+    $('lookNote').textContent = LOOKS[DH.look][1];
     [...$('paints').children].forEach((q, i) => q.setAttribute('aria-checked', i === S.paint));
   }
   const home = () => park(S.at, S.at === STOPS.length - 1 ? -1 : 1);
@@ -2211,7 +2240,9 @@
     gl.setScissorTest(true);
     gl.setViewport(0, 0, 300, 186);
     gl.setScissor(0, 0, 300, 186);
+    DH.still(SCAR.env(gl));
     gl.render(photo.s, photo.cam);
+    DH.still();
     const g = cards[k].c.getContext('2d');
     g.drawImage(gl.domElement, 0, gl.domElement.height - 186 * pr, 300 * pr, 186 * pr, 0, 0, 300, 186);
     gl.setScissorTest(false);
@@ -2278,6 +2309,26 @@
     };
     $('skies').append(q);
   });
+  // Mức hình ảnh: điện thoại, máy tính bảng luôn dùng bản nhẹ nên không có mục này
+  const LOOKS = [
+    ['Tự động', 'Đủ hiệu ứng. Máy không kịp thì tự giảm độ nét, chữ và bảng số vẫn nét.'],
+    ['Đẹp nhất', 'Đủ hiệu ứng, lúc nào cũng vẽ nét nhất.'],
+    ['Nhẹ', 'Bỏ soi gương, bóng kẽ, tia nắng, nhòe chuyển động, màu phim. Dành cho máy yếu.'],
+  ];
+  DH.look = LOOKS[S.look] ? S.look : 0;
+  $('looksBox').hidden = touch;
+  LOOKS.forEach(([n], i) => {
+    const q = el('button', '', n);
+    q.type = 'button';
+    q.setAttribute('role', 'radio');
+    q.onclick = () => {
+      S.look = DH.look = i;
+      save();
+      menu();
+    };
+    $('looks').append(q);
+  });
+  $('fps').hidden = !S.fps;
   $('stroll').onclick = () => roam(() => (S.roam && isFinite(S.roam.x + S.roam.z + S.roam.h) ? S.roam : Cruise.SPOTS[0][1]()));
   PAINTS.forEach(([c, n, bed], i) => {
     const q = el('button');

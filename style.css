@@ -142,6 +142,10 @@ button.main {
   font-size: 14px;
   --claude-color: #10201f;
 }
+#top #fps {
+  margin-right: 8px;
+  font-variant-numeric: tabular-nums;
+}
 #top button {
   background: none;
   color: inherit;
@@ -250,6 +254,7 @@ h2 {
 }
 #spots button,
 #skies button,
+#looks button,
 #flows button {
   background: #322c26;
   color: #f2ece0;
@@ -258,10 +263,12 @@ h2 {
 }
 #spots button:hover,
 #skies button:hover,
+#looks button:hover,
 #flows button:hover {
   background: #463d33;
 }
 #skies button[aria-checked='true'],
+#looks button[aria-checked='true'],
 #flows button[aria-checked='true'] {
   background: #e3b768;
   color: #1a1510;
@@ -280,6 +287,11 @@ h2 {
   border-color: #e3b768;
   box-shadow: inset 0 0 0 3px #161412;
 }
+#looksBox {
+  display: grid;
+  gap: 8px;
+}
+#looks,
 #flows {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -287,6 +299,7 @@ h2 {
 }
 #own #rideNote,
 #own #flowNote,
+#own #lookNote,
 #own #skyNote {
   margin-top: -2px;
 }
@@ -925,6 +938,7 @@ input {
 @media (max-width: 640px) {
   #rides button,
   #flows button,
+  #looks button,
   #skies button {
     font-size: 16px;
     padding-left: 3px;

@@ -904,15 +904,7 @@ class Cruise {
     RM.use(RM.c10);
     A.world.lights(ms);
     RM.use(RM.c8);
-    A.sky.update(
-      real,
-      A.cam.position,
-      { x: c.x + sh * 18, y: c.y, z: c.z + ch * 18 },
-      t / 1000,
-      real.mist,
-      { x: sh * c.v, z: ch * c.v },
-      dt,
-    );
+    A.sky.update(real, A.cam.position, { x: c.x + sh * 18, y: c.y, z: c.z + ch * 18 }, t / 1000, real.mist);
     if (inside) {
       this.fr = (this.fr || 0) + 1;
       M.tick?.(c, F, dt, rain, blink, this.lim(), A.S);
@@ -934,8 +926,22 @@ class Cruise {
       if (this.fr % 2 === 0) this.mirror(this.fr % 4 ? -1 : 1);
       M.inside(true);
     }
-    A.sky.rain.visible = rain > 0.03;
-    A.gl.render(A.scene, A.cam);
+    DH.ve({
+      gl: A.gl,
+      scene: A.scene,
+      cam: A.cam,
+      sky: A.sky,
+      t,
+      dt,
+      real,
+      inside,
+      roof: RM.M.inTun(c),
+      ride: V,
+      car: c,
+      g: M.g,
+      y: c.y,
+      pitch: c.pitch || 0,
+    });
     this.sound(rain, dt, inside);
     if (t > (this.ui || 0)) {
       this.ui = t + 110;

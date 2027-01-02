@@ -371,6 +371,7 @@ Object.assign(
           'float faceDirection = 1.0; vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;',
         );
       }; // mặt sau lá không bị tối
+      DH.leaf(MAT.leaf);
       MAT.pave = new THREE.MeshLambertMaterial({
         vertexColors: true,
         map: canvasTex(
@@ -401,6 +402,7 @@ Object.assign(
           true,
         ),
       });
+      MAT.pave = DH.road(MAT.pave, 'pave');
       MAT.dirt = new THREE.MeshLambertMaterial({
         vertexColors: true,
         map: canvasTex(
@@ -423,6 +425,7 @@ Object.assign(
           true,
         ),
       });
+      MAT.dirt = DH.road(MAT.dirt, 'dirt');
     }
     let T = null,
       S = null,
@@ -442,6 +445,7 @@ Object.assign(
           emissiveIntensity: 0,
           side: THREE.DoubleSide,
         });
+        DH.wall(MAT.house, 'house');
       }
       if (RT.rural) {
         SIGNS = [];

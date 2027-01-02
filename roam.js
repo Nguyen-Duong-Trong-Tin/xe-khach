@@ -1837,6 +1837,7 @@ const RM = (() => {
         true,
       ),
     });
+    MAT.asp = DH.road(MAT.asp, 'asp');
     MAT.con = new THREE.MeshLambertMaterial({
       vertexColors: true,
       map: canvasTex(
@@ -1857,6 +1858,7 @@ const RM = (() => {
         true,
       ),
     });
+    MAT.con = DH.road(MAT.con, 'con');
   }
   function one(fn) {
     // dựng một mảnh rồi gộp theo vật liệu

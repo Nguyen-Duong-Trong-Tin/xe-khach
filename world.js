@@ -342,11 +342,11 @@ function drawFacades(lit) {
 TEX.face = canvasTex(1024, 1024, drawFacades(false));
 TEX.lit = canvasTex(1024, 1024, drawFacades(true));
 const MAT = {
-  road: new THREE.MeshLambertMaterial({ map: TEX.road }),
-  narrow: new THREE.MeshLambertMaterial({ map: TEX.narrow }),
-  single: new THREE.MeshLambertMaterial({ map: TEX.single }),
-  ground: new THREE.MeshLambertMaterial({ map: TEX.ground, vertexColors: true }),
-  solid: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+  road: DH.road(new THREE.MeshLambertMaterial({ map: TEX.road }), 'road'),
+  narrow: DH.road(new THREE.MeshLambertMaterial({ map: TEX.narrow }), 'narrow'),
+  single: DH.road(new THREE.MeshLambertMaterial({ map: TEX.single }), 'single'),
+  ground: DH.wall(new THREE.MeshLambertMaterial({ map: TEX.ground, vertexColors: true }), 'ground'),
+  solid: DH.wall(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'solid'),
   face: new THREE.MeshLambertMaterial({
     map: TEX.face,
     vertexColors: true,
@@ -382,6 +382,7 @@ const MAT = {
     }),
   }),
 };
+DH.wall(MAT.face, 'face');
 const LIGHT_MAT = LIGHTS.map(() => ({
   r: new THREE.MeshBasicMaterial({ toneMapped: false }),
   y: new THREE.MeshBasicMaterial({ toneMapped: false }),
@@ -1511,14 +1512,7 @@ class Sky {
     s.shadow.normalBias = 0.06;
     Object.assign(s.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65, near: 1, far: 420 });
     scene.add(this.dome, s, s.target, this.hemi);
-    const n = 1400,
-      p = new Float32Array(n * 6);
-    this.drops = Array.from({ length: n }, () => [Math.random() * 40, Math.random() * 18, Math.random() * 40]);
-    this.rain = new THREE.LineSegments(
-      new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(p, 3)),
-      new THREE.LineBasicMaterial({ color: '#cfdde6', transparent: true, opacity: 0.45 }),
-    );
-    this.rain.frustumCulled = false;
+    this.rain = DH.rain(this.u);
     scene.add(this.rain);
   }
   // Màu trời, nắng, sương tính theo độ cao mặt trời, mây và mưa; trả về độ phơi sáng
@@ -1592,12 +1586,11 @@ class Sky {
       T.addScaledVector(q, Math.round(v / px) * px - v);
     }
   }
-  // real: giờ, mặt trời, thời tiết do REAL.sky trả về; focus: điểm trước xe để đặt hộp bóng; mist: sương mù 0..1; vel, dt: để vệt mưa nghiêng theo xe
-  update(real, cam, focus, t, mist, vel, dt) {
-    const { rain } = real,
-      U = this.u,
+  // real: giờ, mặt trời, thời tiết do REAL.sky trả về; focus: điểm trước xe để đặt hộp bóng; mist: sương mù 0..1
+  update(real, cam, focus, t, mist) {
+    const U = this.u,
       exposure = this.tint(real, mist),
-      dark = Math.max(night.v, rain * 0.35),
+      dark = Math.max(night.v, real.rain * 0.35),
       T = this.sun.target.position;
     U.t.value = t % 5000;
     if (this.gl) {
@@ -1613,22 +1606,8 @@ class Sky {
     if (MAT.house) MAT.house.emissiveIntensity = dark * 0.95;
     MAT.glow.opacity = night.v * 0.5;
     MAT.lamp.color.setScalar(0.75 + night.v * 0.6);
-    this.rain.visible = rain > 0.03;
-    if (this.rain.visible) {
-      const a = this.rain.geometry.attributes.position.array,
-        k = Math.floor(this.drops.length * rain);
-      this.drops.forEach((q, i) => {
-        q[1] = (q[1] - dt * 13 + 18) % 18;
-        const x = cam.x + mod40(q[0] - cam.x) - 20,
-          z = cam.z + mod40(q[2] - cam.z) - 20,
-          yy = i < k ? cam.y + q[1] - 8 : -999;
-        a.set([x, yy, z, x - vel.x * 0.018, yy + 0.42, z - vel.z * 0.018], i * 6);
-      });
-      this.rain.geometry.attributes.position.needsUpdate = true;
-    }
   }
 }
-const mod40 = v => ((v % 40) + 40) % 40;
 
 class World {
   constructor(scene) {
@@ -1638,7 +1617,7 @@ class World {
     prepRoute();
     this.water = new THREE.Mesh(
       new THREE.PlaneGeometry(2600, 2600),
-      new THREE.MeshPhongMaterial({ color: '#a9bcb4', specular: '#a8bcc0', shininess: 70, map: TEX.water }),
+      DH.river(new THREE.MeshPhongMaterial({ color: '#a9bcb4', specular: '#a8bcc0', shininess: 70, map: TEX.water })),
     );
     this.water.material.map.repeat.set(90, 90);
     this.water.rotation.x = -Math.PI / 2;
