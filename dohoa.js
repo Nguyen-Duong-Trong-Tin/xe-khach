@@ -12,9 +12,9 @@ const DH = (() => {
     ao: 1, // bóng kẽ dưới mái hiên, gầm xe
     vol: 1, // nắng xuyên qua không khí
     soft: 1, // bóng càng xa vật cản càng nhòe
-    leaf: 0, // lá cho nắng xuyên qua
-    wall: 0, // tường, mặt tiền nổi gờ
-    river: 0, // sóng nước
+    leaf: 1, // lá cho nắng xuyên qua
+    wall: 1, // tường, mặt tiền nổi gờ
+    river: 1, // sóng nước
     spray: 0, // nước văng theo bánh xe
     blur: 0, // nhòe chuyển động
     grade: 1, // màu phim
