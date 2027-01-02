@@ -2,7 +2,7 @@
 // Chạy trong trình duyệt, lúc đang đi dạo. Mở bảng điều khiển rồi gõ:
 //   await import('/tools/ban-do/khoa.js');
 //   await KHOA.so();     so với mã gốc trong khoa.json, in ra chỗ lệch nếu có
-//   KHOA.chup(0);        ảnh dựng lại ở chỗ đứng số 0 đến 4 (data URL), ánh sáng cố định, so bằng mắt với ảnh trong thư mục khoa
+//   await KHOA.chup(0);        ảnh dựng lại ở chỗ đứng số 0 đến 4 (data URL), ánh sáng cố định, so bằng mắt với ảnh trong thư mục khoa
 //   KHOA.tinh();         tính mã; chỉ chép đè khoa.json khi người dùng đồng ý đổi vùng khóa
 // Mã gồm mọi tam giác có góc hoặc tâm nằm trong vùng: vị trí (1 mm), màu, pháp tuyến, tọa độ ảnh và tên vật liệu.
 // Không tính xe cộ, người đi đường, và điểm ảnh của vật liệu: game rắc hạt ngẫu nhiên lên mặt đường, tường mỗi lần mở.
@@ -159,6 +159,8 @@
     return { vung: [V0, V1, DAI], ma: chu(JSON.stringify(vatLieu)), vatLieu };
   }
   async function so() {
+    const U = vung();
+    await NT.cho(U.x, U.z); // nhà thật quanh vùng phải có mặt thì mới biết nó có lấn vào không
     const cu = await (await fetch('/tools/ban-do/khoa.json', { cache: 'no-store' })).json(),
       moi = tinh(),
       lech = [];
@@ -197,7 +199,8 @@
     for (const g of scene.children) if (g.isGroup) g.position.set(0, 0, 0);
     return (D = { U, scene, gl });
   }
-  function chup(i) {
+  async function chup(i) {
+    if (!D) await NT.cho(vung().x, vung().z);
     const { U, scene, gl } = D || dung(),
       [v, d, y, dir, xoay] = CHO[i],
       p = RM.within(RM.c9, () => road(sAt(v), d)),

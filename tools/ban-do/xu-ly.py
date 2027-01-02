@@ -544,9 +544,9 @@ def lam(ten):
             luoi[o].append(len(XONG))
         XONG.append(q)
     for q in XONG:
-        phan_loai(q, G, M)
+        phan_loai(q, {**G, 'gan': gan}, M)
     for x, z, a, w, d, tang, loai in sua['them']:  # căn thêm tay ghi thẳng theo tọa độ trong game
-        XONG.append({'r': [x, z, a, w, d], 'mat': None, 'goc': Point(x, z), 'g': khung([x, z, a, w, d]), 'tang': tang, 'loai': loai, 'pho': False, 'cho': False})
+        XONG.append({'r': [x, z, a, w, d], 'mat': None, 'goc': Point(x, z), 'g': khung([x, z, a, w, d]), 'tang': tang, 'loai': loai, 'lui': 0, 'pho': False, 'cho': False})
     return dict(G=G, L=L, O=O, D=D, E=E, gan=gan, nuoc=nuoc, khoa=khoa, giu=giu, cho=cho, chiem=chiem, XONG=XONG, bo_ra=bo_ra, BAO=BAO, vao=vao, cfg=cfg, M=M, geo=geo, khung=khung)
 
 
@@ -556,8 +556,14 @@ def phan_loai(q, G, M):
     w, d, S = r[3], r[4], r[3] * r[4]
     u = hat(r[0], r[1])
     i, _, e = M.chieu(r[0], r[1])
+    q['lui'] = 0  # mặt tiền cách mép lề: 0 dưới 1,5 m, 1 dưới 4 m, 2 dưới 8 m, 3 xa hơn
+    if q['mat']:
+        l = next(l for l in G['gan'] if l.li == q['mat'][0])
+        k = l.chieu(r[0], r[1])[2] - le(l)
+        q['lui'] = sum(k > v for v in (1.5, 4, 8))
     q['pho'] = e < 40 and any(a <= i * M.ds <= b for a, b in G['pho'])
-    if S > 600 or q['nen'] > 600:
+    # ở quê, nền trên 320 m² sát đường gần như luôn là kho, vựa, xưởng; trong phố thì là tòa nhà lớn
+    if S > 600 or q['nen'] > 600 or (not q['pho'] and S > 320 and min(w, d) > 10):
         q['loai'] = 3 if q['pho'] else 2
     elif S < 34:
         q['loai'] = 4
@@ -568,6 +574,8 @@ def phan_loai(q, G, M):
             q['tang'] = 1
         elif q['loai'] == 3:
             q['tang'] = 2 + int(u * 2.5)
+        elif not q['pho'] and S > 190:  # nhà quê nền rộng: nhà trệt nhiều gian
+            q['tang'] = 1
         elif q['mat']:  # cùng tỉ lệ với hàm house trong town.js
             v = hat(r[1], r[0])
             q['tang'] = (1 if u < 0.24 else 1 + int(0.5 + v * 1.95)) if q['pho'] else (1 if u < 0.56 else 1 + int(v * 2.3))
@@ -599,7 +607,7 @@ def ghi(ten, W):
             x, z, a, w, d = q['r']
             b = 0
             for v, so in ((round((x - i * GOC) * 10) + 2000, 14), (round((z - j * GOC) * 10) + 2000, 14), (round(w * 10), 11), (round(d * 10), 11),
-                          (round((a % (2 * math.pi)) / (2 * math.pi) * 1024) % 1024, 10), (q['tang'], 5), (q['loai'], 3), (q['cho'] | q['pho'] << 1, 4)):
+                          (round((a % (2 * math.pi)) / (2 * math.pi) * 1024) % 1024, 10), (q['tang'], 5), (q['loai'], 3), (q['cho'] | q['pho'] << 1 | q['lui'] << 2, 4)):
                 assert 0 <= v < 1 << so, (v, so, q['r'])
                 b = b << so | v
             D.append(nen_chu(b, 12))
@@ -612,10 +620,14 @@ def ghi(ten, W):
             f.write(f"NT.nhan({i},{j},'{nen_chu(nap, 67)}',\n'{''.join(D)}');\n")
         tong += len(D)
     f = os.path.join(RA, 'muc-luc.js')
-    cu = json.loads(open(f, encoding='utf8').read().split('=', 1)[1].rstrip(' ;\n')) if os.path.exists(f) else {}
+    cu = json.loads(open(f, encoding='utf8').read().split('NHA_O = ', 1)[1].rstrip(' ;\n')) if os.path.exists(f) else {}
     cu.update({f'{i}_{j}': ten for i, j in W['O']})
+    dai = {n: [[round(a, 1), round(b, 1)] for a, b in shapely.simplify(W[n], 0.1).exterior.coords[:-1]] for n in ('giu', 'cho')}
     with open(f, 'w', encoding='utf8', newline='\n') as o:
-        o.write('// Do tools/ban-do/xu-ly.py ghi ra, đừng sửa tay. Nhà: © OpenStreetMap contributors, Overture Maps, Microsoft, Google Open Buildings, ODbL.\nconst NHA_O = ' + json.dumps(dict(sorted(cu.items())), ensure_ascii=False) + ';\n')
+        o.write('// Do tools/ban-do/xu-ly.py ghi ra, đừng sửa tay. Nhà: © OpenStreetMap contributors, Overture Maps, Microsoft, Google Open Buildings, ODbL.\n')
+        o.write('// NHA_GIU: chỗ game giữ nhà cũ. giu là vùng khóa (cầu Trà Ếch đến THPT Trung An), cho là khu chợ Trung An\n')
+        o.write('const NHA_GIU = ' + json.dumps(dai) + ';\n')
+        o.write('const NHA_O = ' + json.dumps(dict(sorted(cu.items())), ensure_ascii=False) + ';\n')
     nang = sum(os.path.getsize(os.path.join(RA, f'{i}_{j}.js')) for i, j in W['O'])
     print(f'  đã ghi {tong} căn vào {len(W["O"])} ô, {nang / 1024:.0f} KB')
 

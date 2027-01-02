@@ -24,7 +24,7 @@
   async function dung(x, z, xa = 1) {
     const { scene, M, nuoc } = san(),
       can = new Map();
-    if (globalThis.NT) await NT.cho(x, z);
+    if (typeof NT !== 'undefined') await NT.cho(x, z);
     for (const q of RM.SEG) if (Math.hypot(q.x - x, q.z - z) < q.r * xa) can.set(q.id, () => RM.rebase(q.make(), q.x, q.z));
     const ci = Math.floor(x / CH),
       cj = Math.floor(z / CH);

@@ -35,9 +35,9 @@ async function moGame() {
     });
   c.self = c.window = c;
   const html = fs.readFileSync(path.join(GOC, 'index.html'), 'utf8'),
-    tep = [...html.matchAll(/<script src="((?:data\/)?[\w-]+\.js)"/g)]
+    tep = [...html.matchAll(/<script src="((?:data\/(?:nha\/)?)?[\w-]+\.js)"/g)]
       .map(m => m[1])
-      .filter(f => !/^(audio|cruise|game|nhathat)\.js$/.test(f));
+      .filter(f => !/^(audio|cruise|game)\.js$/.test(f));
   vm.runInContext(fs.readFileSync(t, 'utf8'), c);
   const ma = tep.map(f => {
     let s = fs.readFileSync(path.join(GOC, f), 'utf8');

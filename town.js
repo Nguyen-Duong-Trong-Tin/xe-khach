@@ -489,7 +489,7 @@ Object.assign(
           v = z / 52,
           a = Math.floor(u),
           b = Math.floor(v);
-        if (lat(a + 71, b + 13) < 0.2)
+        if (lat(a + 71, b + 13) < 0.2 && !NT.ao(a, b))
           pond = smooth((0.5 - Math.abs(u - a - 0.5) - 0.06) * 12) * smooth((0.5 - Math.abs(v - b - 0.5) - 0.08) * 9);
       }
       y -= pond * 2.6;
@@ -584,6 +584,15 @@ Object.assign(
     const GREEN = ['#5e8a35', '#6f9c3f', '#4d7a2e', '#7fa84a'];
     function plant(B, kind, x, y, z, r) {
       if (RT.keep && RT.keep(x, z, 1.5)) return; // chế độ đi dạo: không trồng cây lên mặt đường
+      if (!NT.dang && NT.trong(x, z, 1.6)) {
+        // chỗ này có nhà thật: trồng rồi nhổ đi, để dãy số ngẫu nhiên của các cây sau không đổi
+        const bo = NT.moc([B, T]);
+        NT.dang = true;
+        plant(B, kind, x, y, z, r);
+        NT.dang = false;
+        bo();
+        return;
+      }
       const k = 0.8 + r() * 0.5;
       if (kind === 'palm') {
         // dừa: thân hơi nghiêng
@@ -909,18 +918,21 @@ Object.assign(
     };
     // Mảng tường có hoa văn: cell là ô trong bảng mặt tiền, f0..f1 là tầng (0 là trệt), rep là số lần lặp ngang
     function wall(F, f, x0, x1, y0, y1, z, tint, cell, f0 = 0, f1 = 1, rep = 1) {
-      const u0 = (cell % 8) / 8 + 0.0008,
-        v1 = 1 - Math.floor(cell / 8) / 5,
-        V = q => v1 - 0.2 + q * 0.05 + (q === 4 ? -0.0008 : 0.0004),
-        w = (x1 - x0) / rep,
-        uw = cell === 31 ? 0.1075 : 0.1234;
-      for (let i = 0; i < rep; i++)
+      // cell là một mảng thì mỗi gian một kiểu
+      const w = (x1 - x0) / rep;
+      for (let i = 0; i < rep; i++) {
+        const o = cell.length ? cell[i] : cell,
+          u0 = (o % 8) / 8 + 0.0008,
+          v1 = 1 - Math.floor(o / 8) / 5,
+          V = q => v1 - 0.2 + q * 0.05 + (q === 4 ? -0.0008 : 0.0004),
+          uw = o === 31 ? 0.1075 : 0.1234;
         F.quad(f.v(x0 + i * w, y0, z), f.v(x0 + i * w + w, y0, z), f.v(x0 + i * w + w, y1, z), f.v(x0 + i * w, y1, z), tint, [
           u0,
           V(f0),
           u0 + uw,
           V(f1),
         ]);
+      }
     }
     // uv của một mảng vật liệu rộng w, cao h mét
     const mat = (cell, w, h) => {
@@ -1092,7 +1104,8 @@ Object.assign(
 
     // ---------- Nhà dân ----------
     // kind: 'town' nhà ống san sát, 'cho' dãy phố chợ xã thấp tầng, 'ribbon' nhà ven quốc lộ, 'alley' nhà trong đường ngang
-    function house(X, q, f, w, kind, dmax = 99) {
+    // ep: nhà thật đo từ bản đồ thì biết trước số tầng, chiều sâu và số gian: { fl, d, rep }
+    function house(X, q, f, w, kind, dmax = 99, ep = null) {
       if (RT.keep && RT.lotBad(f, w, Math.min(dmax, 13))) return;
       const { B, F, L } = X,
         bare = q(),
@@ -1100,7 +1113,9 @@ Object.assign(
           kind === 'cho' ? (bare < 0.8 ? 32 : bare < 0.92 ? 36 : 37) : bare < 0.5 ? 32 : bare < 0.78 ? 33 : bare < 0.93 ? 36 : 37,
         tint = TINTS[Math.floor(q() * TINTS.length)],
         h = w / 2 - 0.06,
-        low = q() < (kind === 'city' ? 0.03 : kind === 'ribbon' ? 0.56 : kind === 'alley' ? 0.4 : kind === 'cho' ? 0.24 : 0.12);
+        rep = ep ? ep.rep : 1,
+        may = q() < (kind === 'city' ? 0.03 : kind === 'ribbon' ? 0.56 : kind === 'alley' ? 0.4 : kind === 'cho' ? 0.24 : 0.12),
+        low = ep ? ep.fl < 2 : may;
       if (low) {
         // nhà cấp 4, mái tôn hoặc ngói, có hiên trước
         const back = kind === 'ribbon' && dmax > 90 ? 1 + q() * 4 : 0,
@@ -1130,7 +1145,7 @@ Object.assign(
           }
         }
       } else {
-        const fl =
+        let fl =
             kind === 'city'
               ? (u => (u < 0.22 ? 2 : u < 0.52 ? 3 : u < 0.78 ? 4 : u < 0.92 ? 5 : 6 + Math.floor((u - 0.92) * 50)))(q())
               : kind === 'town'
@@ -1140,15 +1155,17 @@ Object.assign(
                   : kind === 'alley'
                     ? 1 + Math.floor(q() * 2.6)
                     : 1 + Math.floor(q() * 2.3),
-          fh = 3.4,
+          dep = Math.min(12 + q() * 5, dmax);
+        if (ep) [fl, dep] = [ep.fl, ep.d];
+        const fh = 3.4,
           H = fl * fh,
-          dep = Math.min(12 + q() * 5, dmax),
           shop = q() < (kind === 'alley' ? 0.35 : 0.78),
-          cell = shop ? Math.floor(q() * 24) : 24 + Math.floor(q() * 4);
+          cell1 = shop ? Math.floor(q() * 24) : 24 + Math.floor(q() * 4),
+          cell = rep > 1 ? NT.gian(cell1, rep, 24 + (cell1 % 4)) : cell1;
         shell(F, f, -h, h, -dep, 0, -0.4, H, tint, '#c9c4b8', false, skin);
-        wall(F, f, -h, h, 0, Math.min(4, fl) * fh, 0, tint, cell, 0, Math.min(4, fl));
+        wall(F, f, -h, h, 0, Math.min(4, fl) * fh, 0, tint, cell, 0, Math.min(4, fl), rep);
         for (let k = 4; k < fl; k += 3)
-          wall(F, f, -h, h, k * fh, Math.min(fl, k + 3) * fh, 0, tint, cell, 1, 1 + Math.min(3, fl - k));
+          wall(F, f, -h, h, k * fh, Math.min(fl, k + 3) * fh, 0, tint, cell, 1, 1 + Math.min(3, fl - k), rep);
         for (let k = 1; k < fl; k++)
           if (q() < 0.75) {
             bx(B, f, w - 0.3, 0.16, 0.95, '#eeeae0', 0, k * fh + 0.02, 0.45);
@@ -2162,6 +2179,10 @@ Object.assign(
             if (room < w + 3) w = Math.min(room, 7.5);
             const mid = s + w / 2;
             s += w + 0.02;
+            {
+              const p = road(mid, side * (FRONT + 5));
+              if (NT.co(p.x, p.z)) continue; // đã có nhà thật
+            }
             if (kind === 'ribbon' && q() < 0.16) {
               const p = road(s + 1, side * 18);
               plant(B, q() < 0.5 ? 'palm' : 'leaf', p.x, GY - 0.2, p.z, q);
@@ -2624,6 +2645,7 @@ Object.assign(
       shell,
       gable,
       hip,
+      person,
       label,
       moto,
       tableSet,
@@ -2665,6 +2687,19 @@ Object.assign(
       rice: 22,
       clinic: 34,
     });
-    return { prep, chunk, segment, redraw, kit };
+    // cao độ đất ở một điểm bất kỳ của tuyến đang dùng
+    const dat = (x, z) => {
+      let b = 1e12,
+        k = 0;
+      for (let i = 0; i < R.N; i += 10) {
+        const q = (x - R.x[i]) ** 2 + (z - R.z[i]) ** 2;
+        if (q < b) {
+          b = q;
+          k = i;
+        }
+      }
+      return ground(x, z, [k]).y;
+    };
+    return { prep, chunk, segment, redraw, kit, dat };
   })(),
 );

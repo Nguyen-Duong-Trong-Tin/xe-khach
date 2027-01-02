@@ -1439,6 +1439,7 @@ const RM = (() => {
     );
     extras();
     fills();
+    for (const q of NT.seg()) SEG.push({ ...q, make: () => within(c8, () => one(X => NT.dung(X, q.lay()))) });
     M.scenes((id, x, z, r, f) => SEG.push({ id, x, z, r, make: () => within(c8, () => one(f)) }));
     CRK.forEach((c, ci) => {
       for (let a = 0; a < c.p.length - 1; a += 12) {
@@ -1542,7 +1543,7 @@ const RM = (() => {
           tn = Math.floor(r() * K.TINTS.length),
           tr = Math.floor(r() * 6),
           fl0 = r();
-        if (go > ({ 5: 0.94, 4: 0.62, 3: 0.34, 2: 0.15, k: 0.8 }[k] || 0)) continue;
+        if (go > ({ 5: 0.94, 4: 0.62, 3: 0.34, 2: 0.15, k: 0.8 }[k] || 0) || NT.co(x, z)) continue;
         const m = kcn ? 26 : 9,
           Q = near(x, z, 40 + m),
           clash = q => (q.li < NM ? q.m < 38 + m : q.e < q.l.hw + m + (q.l.own ? 17 : q.l.neu || q.l.kind !== 'x' ? 18.5 : 4));
@@ -2180,6 +2181,8 @@ const RM = (() => {
       X.porch = hw >= 3 ? 2.5 : 0.9;
       for (const q of LOT[li])
         if (q.i >= a && q.i < e) {
+          const p = [q.x - Math.sin(q.ry) * 5, q.z - Math.cos(q.ry) * 5];
+          if (NT.co(...p)) continue; // đã có nhà thật
           K.house(X, r, K.frameAt(q.x, GY + 0.02, q.z, q.ry), q.w, q.k, q.d);
         }
       // cột điện, dây, đèn đường một bên
@@ -2480,7 +2483,7 @@ const RM = (() => {
         v = z / 52,
         a = Math.floor(u),
         b = Math.floor(v);
-      if (lat(a + 71, b + 13) < 0.15)
+      if (lat(a + 71, b + 13) < 0.15 && !NT.ao(a, b))
         pond =
           smooth((0.5 - Math.abs(u - a - 0.5) - 0.06) * 12) *
           smooth((0.5 - Math.abs(v - b - 0.5) - 0.08) * 9) *
@@ -2592,7 +2595,7 @@ const RM = (() => {
     return k ? VEG[k] : null;
   };
   let cG = null;
-  const chunk = (i, j) => {
+  const nen = () => {
     if (!cG) {
       cG = {
         ...c8,
@@ -2612,8 +2615,10 @@ const RM = (() => {
         },
       };
     }
-    return within(cG, () => TN.chunk(i, j));
+    return cG;
   };
+  const chunk = (i, j) => within(nen(), () => TN.chunk(i, j)),
+    dat = (x, z) => within(nen(), () => TN.dat(x, z)); // cao độ đất
 
   // ---------- Tìm mặt đường dưới bánh ----------
   const margin = l =>
@@ -3003,6 +3008,7 @@ const RM = (() => {
   }
   const enter = () => {
     build();
+    NT.dat = dat;
     mats();
     for (const c of [c9, c10, c8]) {
       use(c);
@@ -3020,6 +3026,7 @@ const RM = (() => {
     route,
     limitOf,
     chunk,
+    dat,
     waterAt,
     shoreAt,
     get M() {

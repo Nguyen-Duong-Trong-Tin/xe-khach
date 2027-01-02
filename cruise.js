@@ -75,8 +75,8 @@ class Cruise {
     this.F = { light: false, brake: false, left: false, right: false, rev: false };
     this.paths ||= this.makePaths();
     this.place(spot);
-    this.stream(true);
     document.body.classList.toggle('cab', this.cam === 0);
+    return NT.cho(this.c.x, this.c.z).then(() => this.on && this.stream(true)); // chờ tải nhà thật quanh chỗ đứng rồi mới dựng cảnh
   }
   stop() {
     const { A } = this;
@@ -208,6 +208,7 @@ class Cruise {
       fz = c.z + Math.cos(c.h) * fa,
       k = A.touch ? 0.8 : 1;
     if (full || (!this.queue.length && (this.tick = (this.tick || 0) + 1) % 6 === 0)) {
+      NT.tai(c.x, c.z);
       const Q = [],
         G = (this.near ||= (() => {
           const m = new Map();
@@ -227,7 +228,7 @@ class Cruise {
         for (let j = gj - G.R; j <= gj + G.R; j++)
           for (const q of G.get(i * 65536 + j) || []) {
             const d = Math.hypot(q.x - fx, q.z - fz);
-            if (d < q.r * k && !this.seg.has(q.id)) Q.push([d - 60, q]);
+            if (d < q.r * k && !this.seg.has(q.id) && NT.san(q.x, q.z) && (!q.lay || q.lay().length)) Q.push([d - 60, q]); // dữ liệu nhà thật về đủ mới dựng
           }
       for (const [id, g] of this.seg) {
         const q = g.userData.q;
@@ -242,7 +243,7 @@ class Cruise {
         for (let j = cj - 5; j <= cj + 5; j++) {
           const d = Math.hypot((i + 0.5) * CH - fx, (j + 0.5) * CH - fz),
             id = i + ',' + j;
-          if (d < 830 && !this.chunk.has(id)) Q.push([d - 90, null, i, j, id]);
+          if (d < 830 && !this.chunk.has(id) && NT.san((i + 0.5) * CH, (j + 0.5) * CH, CH)) Q.push([d - 90, null, i, j, id]);
         }
       for (const [id, g] of this.chunk) {
         const [i, j] = id.split(',').map(Number);

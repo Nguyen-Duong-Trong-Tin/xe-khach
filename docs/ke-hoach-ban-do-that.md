@@ -158,7 +158,17 @@ Kết quả: 5.292 nhà trong 150 m quanh 10,6 km đường, ghi được 5.363 
 - Xuất thêm một ảnh nhìn từ trên xuống cho từng km: đường trong game, đường thật, nhà trước và sau khi dời.
 - Đạt khi: không căn nào nằm trên mặt đường, dưới nước hoặc trong vùng khóa; số nhà mặt tiền bị bỏ dưới 5%. Nếu cao hơn thì xem báo cáo và sửa phần khớp đường trước, không nới điều kiện.
 
-### Bước 3: dựng nhà thật trong game, đường 921
+### Bước 3: dựng nhà thật trong game, đường 921 (xong)
+
+Kết quả:
+
+- Nhà thật hiện ở cả chế độ đi dạo và chạy chuyến. Tệp dữ liệu tải lỗi thì ô đó dùng nhà tự sinh như cũ.
+- Khu chợ Trung An (mét 4.110 đến 4.360 theo thước) vẫn giữ bản cũ. `NT.choMoi = true` dựng nhà thật ở đó.
+- So với các căn đã đo bằng ảnh (`python tools/ban-do/doi-chieu.py`): mép nhà lệch trung vị 1,7 m phía đồng và 1,4 m phía rạch, 80% dưới 3,1 m. Bản đồ vệ tinh bỏ trống 13% chiều dài có nhà phía đồng và 31% phía rạch, thường là nhà sàn, mái che thấp sát mé nước. Nhiều căn liền vách bị gộp thành một khối.
+- Thời gian vẽ một khung hình so với tắt nhà thật, đo xen kẽ trong cùng một trang: chợ Trung An 0%, nhìn ngược lại -4%, Vạn Lịch -5%, Bắc Đuông -6%. Tổng thời gian dựng cảnh dọc 2,8 km giảm từ 1.639 xuống 1.172 ms.
+- Ở quê, nền trên 320 m² sát đường được dựng thành kho, xưởng; trên 190 m² thì là nhà trệt nhiều gian.
+
+Việc đã định:
 
 - Viết `nhathat.js`, nối vào các chỗ ở mục 4.7.
 - Đối chiếu: so nhà thật trong vùng khóa (chỉ để đo, không dựng) với các căn đã đo bằng ảnh trong `LOTS`. Ghi lại độ lệch vị trí và bề ngang. Đây là thước đo độ chính xác tốt nhất đang có.

@@ -329,7 +329,7 @@
         v = z / 52,
         a = Math.floor(u),
         b = Math.floor(v);
-      if (lat(a + 71, b + 13) < 0.16)
+      if (lat(a + 71, b + 13) < 0.16 && !NT.ao(a, b))
         pond = smooth((0.5 - Math.abs(u - a - 0.5) - 0.06) * 12) * smooth((0.5 - Math.abs(v - b - 0.5) - 0.08) * 9);
     }
     y -= pond * 2.6;
@@ -1648,14 +1648,26 @@
   function houses(X, k, s0, s1) {
     const Q = TN.kit,
       { B, F } = X,
-      { frame, bx, shell, gable, plant, mat } = Q;
+      { frame, bx, shell, gable, plant, mat } = Q,
+      // chỗ đã có nhà thật (nhathat.js) thì thôi, không rải nữa
+      that = (s, side) => {
+        const p = road(s, side * (FL + 4));
+        return NT.co(p.x, p.z);
+      };
+    let bo = null;
     for (const [t0, t1, kind] of TOWNS)
       for (const side of [-1, 1]) {
+        let het = true;
+        for (let s = s0; s <= s1 && het; s += 10) het = that(s, side);
+        if (het) continue;
         const q = rng(Math.round(t0) + side * 13 + k * 5);
         let s = Math.max(t0, s0);
         const lim = Math.min(t1, s1),
           town = kind === 'town';
         while (s < lim - 2.5) {
+          // mảnh vừa có nhà thật vừa có chỗ giữ bản cũ: căn nào trùng chỗ nhà thật thì dựng rồi bỏ, các căn còn lại y nguyên
+          bo?.();
+          bo = null;
           const hit = RT.block[side].find(b => s + 0.4 > b[0] && s < b[1]);
           if (hit) {
             s = hit[1] + 0.01;
@@ -1672,6 +1684,7 @@
           const mid = s + w / 2,
             o = FL + 2.1 * wideAt(mid, side);
           s += w + 0.02;
+          if (that(mid, side)) bo = NT.moc([X.B, X.F, X.L, X.W, X.D, X.S, X.T, X.V, X.K], X.G);
           const u = q();
           if (!town && u < 0.3) {
             // khoảng trống: vườn, hàng rào cây, sân phơi
@@ -1743,6 +1756,8 @@
             }
           }
         }
+        bo?.();
+        bo = null;
       }
   }
   // Mái hiên tôn chìa ra vỉa hè: thẳng hoặc uốn vòm, có khi buông thêm tấm bạt
@@ -1778,13 +1793,14 @@
     }
   }
   // Quán, tiệm một tầng vách tôn mái tôn san sát, như dãy phố hai bên trường
-  function quan(X, f, w, q, sign) {
+  function quan(X, f, w, q, sign, sau) {
     const Q = TN.kit,
       { B, F, G } = X,
       { bx, mat } = Q,
       h = w / 2 - 0.05,
       H = 3.1 + q() * 0.9,
-      dep = 11 + q() * 3,
+      dep0 = 11 + q() * 3,
+      dep = sau || dep0, // nhà thật thì biết trước chiều sâu
       tin = q() < 0.6,
       c = tin ? ['#c3cbcd', '#aeb9bd', '#d3d8d6', '#9fb3ad', '#b7c4c9'][Math.floor(q() * 5)] : Q.TINTS[Math.floor(q() * 16)],
       cell = Math.floor(q() * 24),
@@ -1834,6 +1850,7 @@
     awning(X, f, w, q);
     deco(X, f, w, q);
   }
+  TN.quan = quan;
   const cart = (X, f, x, z, q) => {
     const Q = TN.kit,
       { B } = X;
@@ -2428,7 +2445,10 @@
         if (r() < (q.cho ? 0 : 0.3) || (k > 0 && Math.abs(m - c) < HW + 24) || taken(q.s + o * (q.w + 9), k * m)) continue;
         const p = road(q.s + o * (q.w + 1.6), k * m),
           f = Q.frameAt(p.x, GY, p.z, p.h + (o > 0 ? Math.PI : 0));
+        const e = f.v(0, 0, -5),
+          bo = NT.co(e[0], e[2]) && NT.moc([X.B, X.F, X.L, X.W, X.D, X.S, X.T, X.V, X.K], X.G); // đã có nhà thật
         q.cho ? Q.house(X, r, f, w, 'cho') : r() < 0.3 ? hut(X, f, w, r) : Q.house(X, r, f, w, 'alley');
+        if (bo) bo();
       }
     for (let d = 34; d < q.L; d += 38) {
       const p = road(q.s - q.w - 0.7, k * d);
@@ -2517,18 +2537,11 @@
         for (const side of [-1, 1])
           for (const d of side < 0 ? [10.5, 12.5, 15, 18, 22, 27, 33, 40] : [10.5, 12.5, 15, 18, 22, 27]) {
             if (r() < 0.12) continue;
-            const p = road(s + r() * 1.5, side * (d + r() * 1.6));
-            Q.card(
-              p.x,
-              GY + 0.24,
-              p.z,
-              1.5,
-              0.34,
-              p.h + (r() - 0.5) * 0.5,
-              0,
-              ['#cfe070', '#bfd862', '#d8dc74', '#b2d058'][Math.floor(r() * 4)],
-              Q.CLUMP,
-            );
+            const p = road(s + r() * 1.5, side * (d + r() * 1.6)),
+              u = (r() - 0.5) * 0.5,
+              c = ['#cfe070', '#bfd862', '#d8dc74', '#b2d058'][Math.floor(r() * 4)];
+            if (NT.trong(p.x, p.z, 1)) continue;
+            Q.card(p.x, GY + 0.24, p.z, 1.5, 0.34, p.h + u, 0, c, Q.CLUMP);
           }
     for (let s = s0 + 12; s < s1 - 6; s += 25) {
       const m = s + r() * 8,
@@ -2538,8 +2551,10 @@
       const far = RT.far && m > RT.far[0] && m < RT.far[1];
       if (r() < (far ? 0.85 : 0.5) && !(RT.ke && m > RT.ke)) {
         const p = road(m, c + HW + (far ? 14 : 8)),
-          f = Q.frameAt(p.x, GY - 0.1, p.z, p.h - Math.PI / 2);
+          f = Q.frameAt(p.x, GY - 0.1, p.z, p.h - Math.PI / 2),
+          bo = NT.co(p.x, p.z) && NT.moc([X.B, X.F, X.L, X.W, X.D, X.S, X.T, X.V, X.K], X.G);
         hut(X, f, 6 + r() * 3, r);
+        if (bo) bo();
       } // nhà bên kia rạch, quay mặt ra nước
       if (r() < 0.75) {
         const h = road(m).h,
