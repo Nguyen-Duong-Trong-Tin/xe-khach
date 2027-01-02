@@ -174,7 +174,16 @@ Việc đã định:
 - Đối chiếu: so nhà thật trong vùng khóa (chỉ để đo, không dựng) với các căn đã đo bằng ảnh trong `LOTS`. Ghi lại độ lệch vị trí và bề ngang. Đây là thước đo độ chính xác tốt nhất đang có.
 - Đo thời gian vẽ một khung hình ở chợ Trung An, Vạn Lịch và Bắc Đuông, trước và sau. Không được chậm hơn quá 10%.
 
-### Bước 4: số tầng và kiểu nhà
+### Bước 4: số tầng và kiểu nhà (xong)
+
+Kết quả: **không dùng** bộ Open Buildings 2.5D Temporal cho vùng quê và thị trấn nhỏ.
+
+- Kho chia theo ô rất lớn, khoảng 60 GB cho vùng bản đồ riêng năm 2023, nhưng đọc được từng khối 256 m qua mạng.
+- Thử trên 105 căn đã đo bằng ảnh ở Trung An: máy đoán gần như căn nào cũng cao 5 đến 7 m. 60 căn cao dưới 4 m được đoán 6 m, 20 căn cao trên 8 m được đoán 6,5 m. Tương quan với chiều cao thật là -0,45, tức là không phân biệt được nhà trệt với nhà lầu.
+- Thay vào đó, phố chợ xã lấy tỉ lệ số tầng đếm từ chính các căn đã đo: 62% một tầng, 19% hai tầng, 19% ba tầng. Ven đường quê giữ tỉ lệ cũ.
+- Ở nội thành TP.HCM nhà cao thấp chênh nhau nhiều, bộ này có thể có ích. Thử lại một khu nhỏ khi làm tới nhóm TP.HCM.
+
+Việc đã định:
 
 - Tải thử bộ chiều cao cho riêng đường 921. So với `H` của các căn trong `LOTS`.
 - Nếu đoán đúng số tầng tốt hơn quy tắc theo khu thì dùng cho cả bản đồ. Nếu không, hoặc tệp quá nặng, thì bỏ và ghi lý do vào đây.

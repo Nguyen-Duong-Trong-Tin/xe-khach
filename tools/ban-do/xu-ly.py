@@ -578,7 +578,8 @@ def phan_loai(q, G, M):
             q['tang'] = 1
         elif q['mat']:  # cùng tỉ lệ với hàm house trong town.js
             v = hat(r[1], r[0])
-            q['tang'] = (1 if u < 0.24 else 1 + int(0.5 + v * 1.95)) if q['pho'] else (1 if u < 0.56 else 1 + int(v * 2.3))
+            # phố chợ xã: tỉ lệ 1, 2, 3 tầng đếm từ các căn đã đo bằng ảnh ở Trung An
+            q['tang'] = (1 if u < 0.62 else 2 if u < 0.81 else 3) if q['pho'] else (1 if u < 0.56 else 1 + int(v * 2.3))
         else:
             q['tang'] = 1 if u < 0.74 else 2
     q['tang'] = min(31, q['tang'])
