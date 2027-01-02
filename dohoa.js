@@ -15,8 +15,8 @@ const DH = (() => {
     leaf: 1, // lá cho nắng xuyên qua
     wall: 1, // tường, mặt tiền nổi gờ
     river: 1, // sóng nước
-    spray: 0, // nước văng theo bánh xe
-    blur: 0, // nhòe chuyển động
+    spray: 1, // nước văng theo bánh xe
+    blur: 1, // nhòe chuyển động
     grade: 1, // màu phim
   };
   if (touch) for (const k in on) on[k] = 0; // điện thoại, máy tính bảng giữ hình như cũ
