@@ -316,6 +316,15 @@ const NT = (() => {
       t = chon(['#e3e8ea', '#c9d2d4', '#d5dcd2', '#cfdbe0'], q),
       n = Math.max(1, Math.round(w / 24)),
       b = w / n;
+    // sân xi măng quanh xưởng
+    X.D.quad(
+      f.v(-w / 2 - 2, 0.02, 5),
+      f.v(w / 2 + 2, 0.02, 5),
+      f.v(w / 2 + 2, 0.02, -d - 2),
+      f.v(-w / 2 - 2, 0.02, -d - 2),
+      '#b3aea1',
+      [0, 0, w / 11, d / 11],
+    );
     Q.shell(F, f, -w / 2, w / 2, -d, 0, -san, H, t, null, true, 37);
     for (let i = 0; i < n; i++) {
       const x = -w / 2 + i * b;
@@ -481,7 +490,7 @@ const NT = (() => {
               r: mt ? 560 : 430,
               lay: () => {
                 const o = oTai(x, z);
-                return o ? (o.chia ||= chia(o, i, j))[a * 16 + b * 2 + mt] || [] : [];
+                return ((o && (o.chia ||= chia(o, i, j))[a * 16 + b * 2 + mt]) || []).filter(dungDuoc);
               },
             };
         }
@@ -490,7 +499,6 @@ const NT = (() => {
   const chia = (o, i, j) => {
     const L = [];
     for (const h of o.nha) {
-      if (!dungDuoc(h)) continue;
       const a = clamp(Math.floor((h.tx - i * GOC) / M8), 0, 7),
         b = clamp(Math.floor((h.tz - j * GOC) / M8), 0, 7);
       (L[a * 16 + b * 2 + (h.loai === 0 ? 1 : 0)] ||= []).push(h);
@@ -511,7 +519,6 @@ const NT = (() => {
       if (o.tt === 1 && !theoO.has(id)) {
         theoO.add(id);
         for (const h of o.nha) {
-          if (!dungDuoc(h)) continue;
           let e = 1e12,
             q = 0;
           for (let i = 0; i < R.N; i += 10) {
@@ -527,7 +534,7 @@ const NT = (() => {
         }
       }
     const L = theoK.get(k) || [];
-    return T.off ? [] : L.filter(h => oTai(h.tx, h.tz));
+    return T.off ? [] : L.filter(h => dungDuoc(h) && oTai(h.tx, h.tz));
   }
   function kem(G, k) {
     const L = theo(k);

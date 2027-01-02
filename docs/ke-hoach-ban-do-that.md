@@ -188,7 +188,16 @@ Việc đã định:
 - Tải thử bộ chiều cao cho riêng đường 921. So với `H` của các căn trong `LOTS`.
 - Nếu đoán đúng số tầng tốt hơn quy tắc theo khu thì dùng cho cả bản đồ. Nếu không, hoặc tệp quá nặng, thì bỏ và ghi lý do vào đây.
 
-### Bước 5: rạch, cầu và cảnh quan đường 921
+### Bước 5: rạch, cầu và cảnh quan đường 921 (xong)
+
+Kết quả:
+
+- Rạch, cầu, lộ nhỏ đã sửa ở bước 2.
+- Năm khúc "đồng trống" ước lượng trong `trungan.js` đều sai: suốt 10 km không có chỗ nào trống cả hai bên. Khúc trống một bên giờ đo từ nhà thật (`NHA_TRONG` trong `data/nha/muc-luc.js`), hầu hết ở phía rạch, dài nhất là mét 980 đến 2.068.
+- Khoảng trống giữa các căn có vườn tạp, bụi cây. Xưởng có sân xi măng. Ao nằm lẫn trong xóm nhà thì lấp.
+- OpenStreetMap không ghi số làn, bề rộng của đường 921 và chỉ có lớp đất cho khu công nghiệp, nên không có gì để đối chiếu thêm.
+
+Việc đã định:
 
 - Làm mục 4.8 cho đường 921. Các cầu đang ghi "ước" trong `trungan.js` thì đối chiếu lại vị trí.
 

@@ -4,7 +4,7 @@ Không sửa tay data/nha/. Muốn chỉnh một căn thì ghi vào sua-tay.json
 
 Tọa độ trong này là tọa độ của game: mét, x tăng về tây, z tăng về bắc. Mỗi đường có điểm, hướng h và pháp tuyến n = (-cos h, sin h);
 "lệch ngang" d là khoảng cách có dấu theo n. Nhà ghi bằng tâm mặt trước, hướng nhìn ra, rộng, sâu."""
-import collections, json, math, os, sys
+import collections, json, math, os, re, sys
 import duckdb, numpy as np, shapely
 from shapely import STRtree
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
@@ -621,16 +621,44 @@ def ghi(ten, W):
             f.write(f"NT.nhan({i},{j},'{nen_chu(nap, 67)}',\n'{''.join(D)}');\n")
         tong += len(D)
     f = os.path.join(RA, 'muc-luc.js')
-    cu = json.loads(open(f, encoding='utf8').read().split('NHA_O = ', 1)[1].rstrip(' ;\n')) if os.path.exists(f) else {}
+    goc = open(f, encoding='utf8').read() if os.path.exists(f) else ''
+    cu = json.loads(goc.split('NHA_O = ', 1)[1].rstrip(' ;\n')) if goc else {}
     cu.update({f'{i}_{j}': ten for i, j in W['O']})
+    trong = json.loads(re.search(r'NHA_TRONG = (.*);', goc).group(1)) if 'NHA_TRONG' in goc else {}
+    trong[ten] = {W['L'][li].li: khoang_trong(W['L'][li], W, a, b) for li, a, b in W['cfg']['duong']}
     dai = {n: [[round(a, 1), round(b, 1)] for a, b in shapely.simplify(W[n], 0.1).exterior.coords[:-1]] for n in ('giu', 'cho')}
     with open(f, 'w', encoding='utf8', newline='\n') as o:
         o.write('// Do tools/ban-do/xu-ly.py ghi ra, đừng sửa tay. Nhà: © OpenStreetMap contributors, Overture Maps, Microsoft, Google Open Buildings, ODbL.\n')
         o.write('// NHA_GIU: chỗ game giữ nhà cũ. giu là vùng khóa (cầu Trà Ếch đến THPT Trung An), cho là khu chợ Trung An\n')
         o.write('const NHA_GIU = ' + json.dumps(dai) + ';\n')
+        o.write('// NHA_TRONG: đoạn -> đường -> bên -> những khúc dài từ 50 m không có nhà nào trong 45 m\n')
+        o.write('const NHA_TRONG = ' + json.dumps(trong) + ';\n')
         o.write('const NHA_O = ' + json.dumps(dict(sorted(cu.items())), ensure_ascii=False) + ';\n')
     nang = sum(os.path.getsize(os.path.join(RA, f'{i}_{j}.js')) for i, j in W['O'])
     print(f'  đã ghi {tong} căn vào {len(W["O"])} ô, {nang / 1024:.0f} KB')
+
+
+def khoang_trong(l, W, a, b, dai=50, gan=45):
+    """Những khúc đường từ mét a tới mét b mà một bên không có nhà nào trong 45 m: { bên: [[từ, tới]] }."""
+    KQ = {}
+    for ben in (1, -1):
+        co = np.zeros(int((b - a) / 2) + 1, bool)
+        for g in [q['g'] for q in W['XONG']] + [q['g'] if 'g' in q else khung(q['r']) for q in W['bo_ra']]:
+            k = [l.chieu(*p) for p in list(g.exterior.coords)[:4]]
+            if min(q[2] for q in k) > gan or np.sign(np.mean([q[1] for q in k])) != ben:
+                continue
+            s = [q[0] * l.ds for q in k]
+            co[max(0, int((min(s) - a) / 2)):max(0, int((max(s) - a) / 2) + 1)] = True
+        L, i = [], 0
+        while i < len(co):
+            j = i
+            while j < len(co) and co[j] == co[i]:
+                j += 1
+            if not co[i] and (j - i) * 2 >= dai:
+                L.append([a + i * 2 + 4, a + j * 2 - 4])
+            i = j
+        KQ[str(ben)] = L
+    return KQ
 
 
 def kiem(W):
