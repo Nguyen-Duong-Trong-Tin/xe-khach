@@ -327,6 +327,8 @@ const REAL = (() => {
       ['Hoàng hôn', 17.25, 0, 0.35, 0],
       ['Buổi tối', 20.5, 0, 0.15, 0],
       ['Giờ và thời tiết thật'],
+      ['Sau cơn mưa', 16.85, 0, 0.3, 1],
+      ['Trời mưa', 14, 0.7, 0.95, 1],
     ],
     DAY0 = Date.UTC(2026, 11, 30, 17); // 0 giờ ngày 31/12/2026 ở Việt Nam, ngày cố định để mỗi lựa chọn lúc nào cũng ra một màu trời
   // Trời theo lựa chọn k. Các lựa chọn có giờ sẵn chỉ dùng khi đi dạo (free), chạy chuyến thì theo giờ chung.

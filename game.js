@@ -552,7 +552,7 @@
       ['B', 'Bật, tắt giữ tốc độ theo biển'],
       ['− +', 'Giữ chậm hơn, nhanh hơn 5 km/h'],
       ['J', 'Bật, tắt xe tự ôm theo đường'],
-      ['Y', 'Đổi trời: sáng, hoàng hôn, tối, giờ thật'],
+      ['Y', 'Đổi trời: sáng, hoàng hôn, tối, giờ thật, sau cơn mưa, mưa'],
       ['I', 'Hiện, ẩn số khung hình mỗi giây và độ nét đang vẽ'],
       ['U', 'Đổi lượng xe trên đường: bình thường, ít, cực ít'],
       ['T', 'Đưa xe về giữa làn'],

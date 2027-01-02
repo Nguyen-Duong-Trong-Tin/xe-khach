@@ -6,9 +6,9 @@ const DH = (() => {
   const touch = matchMedia('(pointer:coarse)').matches;
   // road, soft, leaf, wall, river chỉ có tác dụng lúc nạp trang; các mục còn lại đổi được lúc đang chạy
   const on = {
-    road: 0, // mặt đường có nhiễu, gồ ghề, độ nhám, ổ gà, ướt khô
+    road: 1, // mặt đường có nhiễu, gồ ghề, độ nhám, ổ gà, ướt khô
     refl: 0, // vũng nước và đường ướt soi gương
-    sky: 0, // bầu trời hắt lên vỏ xe, mặt đường, mặt nước
+    sky: 1, // bầu trời hắt lên vỏ xe, mặt đường, mặt nước
     ao: 0, // bóng kẽ dưới mái hiên, gầm xe
     vol: 0, // nắng xuyên qua không khí
     soft: 0, // bóng càng xa vật cản càng nhòe
@@ -17,7 +17,7 @@ const DH = (() => {
     river: 0, // sóng nước
     spray: 0, // nước văng theo bánh xe
     blur: 0, // nhòe chuyển động
-    grade: 0, // màu phim
+    grade: 1, // màu phim
   };
   if (touch) for (const k in on) on[k] = 0; // điện thoại, máy tính bảng giữ hình như cũ
   // Mở trang với ?tat=refl,ao ở cuối địa chỉ thì tắt các hiệu ứng đó, để so trên máy không mở bảng điều khiển

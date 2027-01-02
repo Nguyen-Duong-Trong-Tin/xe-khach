@@ -113,7 +113,7 @@ bat() { for k in "$@"; do sed -i "s|^    $k: 0, //|    $k: 1, //|" dohoa.js; don
 | 1 | Sông không còn biến mất khi đi dạo | Xong |
 | 2 | Mọi lựa chọn trời dùng mặt trời thật | Xong |
 | 3 | Khung vẽ mới, chưa bật hiệu ứng nào | Xong |
-| 4 | Mặt đường, bầu trời, màu phim | Chưa làm |
+| 4 | Mặt đường, bầu trời, màu phim | Xong |
 | 5 | Soi gương, rồi nhờ người dùng xem trên Mac | Chưa làm |
 | 6 | Bóng kẽ, tia nắng, bóng mềm | Chưa làm |
 | 7 | Lá cây, tường, sông | Chưa làm |

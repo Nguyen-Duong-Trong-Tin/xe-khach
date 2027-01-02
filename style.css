@@ -249,8 +249,12 @@ h2 {
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
 }
-#skies button:last-child {
+#skies button:nth-child(n + 5) {
+  grid-column: span 2;
+}
+#skies button:nth-child(5) {
   grid-column: 1/-1;
+  order: 1;
 }
 #spots button,
 #skies button,
