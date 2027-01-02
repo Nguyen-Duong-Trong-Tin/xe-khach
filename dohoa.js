@@ -7,7 +7,7 @@ const DH = (() => {
   // road, soft, leaf, wall, river chỉ có tác dụng lúc nạp trang; các mục còn lại đổi được lúc đang chạy
   const on = {
     road: 1, // mặt đường có nhiễu, gồ ghề, độ nhám, ổ gà, ướt khô
-    refl: 0, // vũng nước và đường ướt soi gương
+    refl: 1, // vũng nước và đường ướt soi gương
     sky: 1, // bầu trời hắt lên vỏ xe, mặt đường, mặt nước
     ao: 0, // bóng kẽ dưới mái hiên, gầm xe
     vol: 0, // nắng xuyên qua không khí
