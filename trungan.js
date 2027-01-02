@@ -47,9 +47,7 @@
   ];
   const canalAt = s => lerpKeys(RT.canal, s),
     base = D => GY - 0.25 - 0.55 * smooth((D - 80) / 60);
-  // rạch nhỏ uốn lượn khi vào trong đồng: q.b là dòng chảy đo trên bản đồ thật, không có thì uốn theo hình sin
-  const bend = (q, d) => (d >= 0 ? 0 : q.b ? lerpKeys(q.b, -d) : Math.sin((-d - 45) / 95) * 26 * smooth((-d - 45) / 60) * q.k);
-  TN.bend = bend;
+  const bend = (q, d) => (d < 0 ? Math.sin((-d - 45) / 95) * 26 * smooth((-d - 45) / 60) * q.k : 0); // rạch nhỏ uốn lượn khi vào trong đồng
   function build() {
     const at = (lat, lon) => {
         const p = TN.geo(lat, lon);
@@ -67,16 +65,14 @@
       THPT = A9 + 194.4,
       XK = r4(A9 + 641),
       S14 = A9 + 445; // cầu Trà Ếch, lối vào chợ: đo từ 7 tấm Street View cầu – chợ
-    // các cầu còn lại và tim rạch lớn: đo trên OpenStreetMap, nằm trong data/rach921.js
-    const cau = n => r4(D921.cau.find(q => q.name === n).s),
-      CH = cau('Cầu Cái He'),
-      XL = cau('Cầu Xẻo Xây Lớn'),
+    const CH = r4(at(10.18668, 105.48287)),
+      XL = r4(at(10.19562, 105.48905)),
       CG = at(10.19852, 105.49096),
-      XN = cau('Cầu Xẻo Xây Nhỏ'),
-      SC = cau('Cầu Sỹ Cuôn'),
-      XC = cau('Cầu Xẻo Chàm'),
-      VL = cau('Cầu Vạn Lịch'),
-      OT = cau('Cầu Ông Tùng'),
+      XN = r4(CG + 150),
+      SC = r4(at(10.20092, 105.49268)),
+      XC = r4(at(10.20358, 105.49602)),
+      VL = r4(at(10.22056, 105.52354)),
+      OT = r4(at(10.22835, 105.5376)),
       BD = at(10.22299, 105.53551) + 150;
     RT.K = { CHO, LC, TE, CC, CH, XL, CG, XN, SC, XC, XK, VL, OT, BD, THPT, A9 };
     RT.fronts = [
@@ -96,58 +92,52 @@
     RT.quan = [TE + 12, XK - 14];
     RT.far = [CC - 260, XK + 320]; // đường gom cạnh dốc cầu; dãy quán mái tôn; lộ bờ rạch bên kia
     RT.bridges = [
-      // Trà Ếch, Xẻo Cách: đo trên bản đồ nhỏ của Street View, giữ nguyên vì nằm trong và sát vùng khóa
-      ...D921.cau.filter(q => q.s < END - 30 && q.name !== 'Cầu Trà Bay').map(q => ({ ...q, s: r4(q.s) })),
+      // vị trí suy từ cặp trạm "Bên đây cầu" và "Qua cầu"; Trà Ếch, Xẻo Cách: đo trên bản đồ; Xẻo Xây Nhỏ: ước
+      { name: 'Cầu Cái He', s: CH, L: 12, h: 1.7, k: 1 },
+      { name: 'Cầu Xẻo Xây Lớn', s: XL, L: 12, h: 1.5, k: -1 },
+      { name: 'Cầu Xẻo Xây Nhỏ', s: XN, L: 8, h: 1.1, k: 1 },
+      { name: 'Cầu Sỹ Cuôn', s: SC, L: 8, h: 1.3, k: -0.7 },
+      { name: 'Cầu Xẻo Chàm', s: XC, L: 8, h: 1.3, k: 1 },
       { name: 'Cầu Trà Ếch', s: TE, L: 12, h: 1.7, k: 0.1 },
       { name: 'Cầu Xẻo Cách', s: XK, L: 8, h: 1.2, k: -1 },
-    ].sort((a, b) => a.s - b.s);
+      { name: 'Cầu Vạn Lịch', s: VL, L: 12, h: 1.7, k: 1 },
+      { name: 'Cầu Ông Tùng', s: OT, L: 12, h: 1.5, k: -1 },
+    ];
     for (const q of RT.bridges) q.r = 34;
-    {
-      // rạch lớn: từ khu chợ tới qua trường học đo bằng ảnh, ngoài đoạn đó lấy theo bản đồ thật
-      const A = CHO - 90,
-        B = TE + 500,
-        giua = [
-          [A, 40],
-          [CHO, 36],
-          [TE - 25, 34],
-          [TE + 14, 36],
-          [TE + 60, 44],
-          [B, 52],
-        ],
-        that = D921.rach.filter(q => q[0] < END && (q[0] < A - 110 || q[0] > B + 60)),
-        cuoi = [
-          END,
-          lerpKeys(D921.rach, END),
-          lerpKeys(
-            D921.rach.map(q => [q[0], q[2]]),
-            END,
-          ),
-        ];
-      const truoc = that.filter(q => q[0] < A),
-        sau = [...that.filter(q => q[0] > B), cuoi];
-      RT.canal = [...truoc, ...giua, ...sau].map(q => [q[0], q[1]]);
-      RT.hw = [...truoc.map(q => [q[0], q[2]]), [A - 50, 16], [B, 16], ...sau.map(q => [q[0], q[2]])];
-    }
+    RT.canal = [
+      [0, 74],
+      [XC, 62],
+      [CC - 160, 52],
+      [CC, 45],
+      [CHO - 90, 40],
+      [CHO, 36],
+      [TE - 25, 34],
+      [TE + 14, 36],
+      [TE + 60, 44],
+      [TE + 500, 52],
+      [XK, 56],
+      [XK + 300, 66],
+      [at(10.2169, 105.5212), 74],
+      [at(10.2177, 105.5218), 118],
+      [VL - 110, 118],
+      [VL + 60, 80],
+      [BD - 420, 84],
+      [BD - 300, 120],
+      [BD - 60, 118],
+      [BD + 60, 70],
+      [END, 70],
+    ];
     RT.streets = [
       // tên lấy trong bảng giá đất và lời người địa phương
-      { n: 'Sĩ Cuông', s: 2808, side: -1, w: 2.2, L: 60 },
+      { n: 'Sĩ Cuông', s: SC - 34, side: -1, w: 2.2, L: 300 },
       { n: 'Đường số 14', s: S14, side: -1, w: 2.4, L: 186 },
       { n: '', s: LC, side: -1, w: 5.6, L: 27 },
       { n: '', s: Z0(4336.6), side: -1, w: 1.7, L: 300 },
       { n: '', s: Z0(4345.6), side: 1, w: 2.2, L: 78, over: true, truss: true },
       { n: '', s: XK - 38, side: -1, w: 1.6, L: 260 },
-      { n: 'Lộ Vạn Lịch', s: 6901, side: -1, w: 1.9, L: 126 },
+      { n: 'Lộ Vạn Lịch', s: VL - 40, side: -1, w: 1.9, L: 300 },
       { n: 'Cầu Bắc Đuông', s: BD + 40, side: 1, w: 2.3, L: 150 },
     ];
-    // lộ nhỏ trên bản đồ thật, trừ khu chợ tới trường học đã đo bằng ảnh
-    for (const [s, side, w, L] of D921.lo)
-      if (
-        s > 20 &&
-        s < END - 30 &&
-        (s < CHO - 240 || s > XK + 20) &&
-        !RT.streets.some(q => q.side === side && Math.abs(q.s - s) < 20)
-      )
-        RT.streets.push({ n: '', s, side, w, L });
     const S = (name, short, lat, lon) => ({ name, short, s: at(lat, lon), curb: true, bay: 5.3 });
     RT.stops = [
       S('UBND xã Trung Hưng', 'Trung Hưng', 10.1835, 105.48037),
@@ -224,17 +214,33 @@
       [XK + 60, 60],
       [BD - 420, 50],
     ];
-    // nhà cửa chạy suốt hai bên, không có chỗ nào trống cả hai phía. Chỗ trống một phía đo từ nhà thật, xem trongAt
-    RT.towns = [
-      [0, CC + 20, 'ribbon'],
-      [CC + 20, XK - 14, 'town'],
-      [XK - 14, END, 'ribbon'],
-    ];
+    const gap = [XL - 300, SC + 210, XK + 310, VL - 560, OT + 150]; // vài chỗ trống nhìn ra ruộng, ước
+    RT.towns = [];
+    {
+      let a = 0;
+      for (const [s, l] of [
+        [gap[0], 150],
+        [gap[1], 170],
+      ]) {
+        RT.towns.push([a, s, 'ribbon']);
+        a = s + l;
+      }
+      RT.towns.push([a, CC + 20, 'ribbon'], [CC + 20, XK - 14, 'town']);
+      a = XK - 14;
+      for (const [s, l] of [
+        [gap[2], 170],
+        [gap[3], 120],
+      ]) {
+        RT.towns.push([a, s, 'ribbon']);
+        a = s + l;
+      }
+      RT.towns.push([a, gap[4], 'ribbon'], [gap[4] + 170, END, 'ribbon']);
+    }
     const P = [
       // t loại, w bề ngang, o mặt tiền cách tim đường, n chữ trên bảng, m tên trên bản đồ
       { t: 'gov', s: at(10.183384, 105.480131) + 6, side: -1, w: 46, n: 'UBND XÃ TRUNG HƯNG', m: 'UBND xã Trung Hưng' },
       { t: 'gas', s: at(10.190055, 105.485176), side: -1, w: 30, o: 14, n: 'XĂNG DẦU', m: 'Cây xăng Hoàng Phúc' },
-      { t: 'congty', s: at(10.192399, 105.486724), side: -1, w: 20, n: 'NHÀ MÁY VẠN THÀNH', m: 'Nhà máy Vạn Thành' }, // gps
+      { t: 'mill', s: at(10.192399, 105.486724), side: -1, w: 92, n: 'NHÀ MÁY VẠN THÀNH', m: 'Nhà máy Vạn Thành' }, // gps
       { t: 'cafe', s: XL + 96, side: -1, w: 16, n: 'CAFE VÕNG' },
       { t: 'shop', s: at(10.204424, 105.500615) + 12, side: -1, w: 13, o: 12, n: 'CỬA HÀNG MINH TIẾN', m: 'Cửa hàng Minh Tiến' }, // quán võng: ước; Minh Tiến: gps
       { t: 'cho', s: LC, side: -1, w: 52, o: 27.5, n: 'CHỢ TRUNG AN', m: 'Chợ Trung An' },
@@ -262,11 +268,11 @@
       { t: 'vlxd', s: at(10.2106, 105.51674) + 46, side: 1, w: 32, n: 'VLXD BÉ HAI', m: 'VLXD Bé Hai' },
       { t: 'rice', s: at(10.212451, 105.517945), side: -1, w: 13, n: 'ĐẠI LÝ GẠO ÚT TUẤN', m: 'Đại lý gạo Út Tuấn' },
       { t: 'eat', s: at(10.212124, 105.517886) + 60, side: 1, w: 12, n: 'QUÁN CƠM – NƯỚC MÍA' }, // gps, trừ quán cơm
-      { t: 'congty', s: at(10.218047, 105.5221), side: 1, w: 20, n: 'NHÀ MÁY THÀNH TÂM', m: 'Nhà máy Thành Tâm' },
-      { t: 'congty', s: at(10.223646, 105.526132) + 10, side: -1, w: 20, n: 'NHÀ MÁY TRUNG THẠNH', m: 'Nhà máy Trung Thạnh' },
+      { t: 'mill', s: at(10.218047, 105.5221), side: 1, w: 96, n: 'NHÀ MÁY THÀNH TÂM', m: 'Nhà máy Thành Tâm' },
+      { t: 'mill', s: at(10.223646, 105.526132) + 10, side: -1, w: 92, n: 'NHÀ MÁY TRUNG THẠNH', m: 'Nhà máy Trung Thạnh' },
       { t: 'school', s: at(10.223345, 105.53054), side: -1, w: 62, n: 'TRƯỜNG TIỂU HỌC THẠNH HÒA', m: 'TH Thạnh Hòa' },
       { t: 'gov', s: at(10.222775, 105.533129), side: -1, w: 48, n: 'UBND PHƯỜNG THẠNH HÒA', m: 'UBND Thạnh Hòa' }, // gps
-      { t: 'congty', s: at(10.222989, 105.535764) - 50, side: 1, w: 20, n: 'KHO TRUNG AN', m: 'Kho Trung An' },
+      { t: 'mill', s: at(10.222989, 105.535764) - 50, side: 1, w: 104, n: 'KHO TRUNG AN', m: 'Kho Trung An' },
       { t: 'cho2', s: BD + 14, side: -1, w: 40, n: 'CHỢ BẮC ĐUÔNG', m: 'Chợ Bắc Đuông' },
       { t: 'pagoda', s: at(10.22478, 105.53767) + 28, side: -1, w: 40, n: 'CHÙA VI PHƯỚC', m: 'Chùa Vi Phước' },
       { t: 'cafe', s: OT + 70, side: 1, w: 16, n: 'CAFE VÕNG' }, // chợ Bắc Đuông: ước
@@ -280,7 +286,6 @@
     }
     P.push(...N);
     RT.places = P;
-    RT.trong = NHA_TRONG['921'][1];
     RT.inner = [
       { t: 'bigschool', s: S14, d: -202, w: 46, n: 'TRƯỜNG TIỂU HỌC TRUNG AN 1', m: 'TH Trung An 1' },
       { t: 'bigschool', s: S14 - 42, d: -112, w: 44, n: 'TRƯỜNG THCS TRUNG AN', m: 'THCS Trung An' },
@@ -307,14 +312,14 @@
       deep = smooth((HW + 11 - Math.abs(d - c)) / 9),
       pond = 0;
     for (const q of RT.bridges)
-      if (Math.abs(s - q.s) < (q.b ? 260 : 70) && d < c)
+      if (Math.abs(s - q.s) < 70 && d < c)
         deep = Math.max(deep, smooth((q.L + 9 - Math.abs(s - q.s - bend(q, d))) / 8) * smooth(((q.far || 440) - D) / 20));
     if (d < -130 || d > c + 90) {
       const u = x / 78,
         v = z / 52,
         a = Math.floor(u),
         b = Math.floor(v);
-      if (lat(a + 71, b + 13) < 0.16 && !NT.ao(a, b))
+      if (lat(a + 71, b + 13) < 0.16)
         pond = smooth((0.5 - Math.abs(u - a - 0.5) - 0.06) * 12) * smooth((0.5 - Math.abs(v - b - 0.5) - 0.08) * 9);
     }
     y -= pond * 2.6;
@@ -1238,7 +1243,7 @@
           j = Math.min(e, i + 2),
           y = [R.y[i], R.y[j]],
           w = [wideAt(s, side) * 3.2, wideAt(j * DS, side) * 3.2],
-          t = trongAt(s, side) ? null : townAt(s),
+          t = townAt(s),
           at = v => [v, v],
           ad = (q, v) => [q[0] + v, q[1] + v],
           HW = hwAt(s),
@@ -1496,11 +1501,7 @@
         }
       }
     houses(X, k, s0, s1);
-    for (const q of LOTS) {
-      const s = RT.K.A9 + (q[1] + q[2]) / 2 - 4499.6,
-        p = road(s, q[0] * (FL + 4));
-      if (has(s) && !NT.co(p.x, p.z)) lot(X, q); // co: chỉ khi bật NT.choMoi, khu chợ lấy nhà thật thay cho các căn đo tay
-    }
+    for (const q of LOTS) if (has(RT.K.A9 + (q[1] + q[2]) / 2 - 4499.6)) lot(X, q);
     for (const p of RT.places) if (has(p.s)) (OWN[p.lm || p.t] || Q.LM[p.t])(X, frame(p.s, p.side, p.o || FL), p.w, p.n, p);
     for (const p of RT.inner) if (has(p.s)) Q.LM[p.t](X, frame(p.s, Math.sign(p.d), Math.abs(p.d)), p.w, p.n);
     for (const q of RT.streets) if (has(q.s)) street(X, q);
@@ -1623,51 +1624,6 @@
     put(W, MAT.glow, false);
     return G;
   }
-  // Khúc này một bên đường không có nhà (đo từ bản đồ vệ tinh, xem NHA_TRONG), trừ phố chợ và chỗ có công trình đặt tên
-  const trongAt = (s, side) =>
-    townAt(s) !== 'town' &&
-    RT.trong[side].some(q => s >= q[0] && s < q[1]) &&
-    !RT.places.some(p => p.side === side && p.t !== 'none' && Math.abs(p.s - s) < p.w / 2 + 4);
-  // Khoảng trống giữa các căn nhà thật: vườn tạp, bụi cây, hàng rào xanh
-  function vuon(X, k, s0, s1) {
-    const Q = TN.kit,
-      r = rng(k * 31 + 11),
-      xa = (x, z) => [-7, 7].every(a => [-7, 7].every(b => NT.co(x + a, z + b))); // cách chỗ giữ bản cũ ít nhất 7 m
-    for (let s = s0 + 2; s < s1; s += 5)
-      for (const side of [-1, 1]) {
-        const m = s + r() * 4,
-          E = canalAt(m) - hwAt(m) - 2.5,
-          d = FL + 1.2 + r() * 13,
-          u = r(),
-          n = Math.floor(r() * 5),
-          p = road(m, side * d);
-        if (
-          (side > 0 && d > E) ||
-          u > 0.62 ||
-          !xa(p.x, p.z) ||
-          NT.trong(p.x, p.z, u < 0.4 ? 2.6 : 1) ||
-          TN.brAt(m, 7) ||
-          RT.streets.some(q => q.side === side && Math.abs(q.s - m) < q.w + 2.5) ||
-          RT.places.some(q => q.side === side && Math.abs(q.s - m) < q.w / 2 + 3)
-        )
-          continue;
-        if (u < 0.4) {
-          const big = d > FL + 4;
-          Q.plant(
-            X.B,
-            (big ? ['palm', 'leaf', 'banana', 'leaf', 'areca'] : ['banana', 'areca', 'leaf', 'trumpet', 'banana'])[n],
-            p.x,
-            GY - 0.25,
-            p.z,
-            r,
-          );
-        } else
-          for (let i = 0; i < 7; i++) {
-            const q = road(m + r() * 3 - 1.5, side * (d + r() * 2.4 - 1.2));
-            Q.card(q.x, GY + 0.1, q.z, 0.9, 0.45 + r() * 0.35, q.h + r() * 3, 0, WEED[(n + i) % 4], Q.CLUMP);
-          }
-      }
-  }
   const WEED = ['#7f9f42', '#6f9239', '#94ab50', '#5f8433']; // cỏ dại, lác mọc mé nước
   const lily = (B, x, z, r) => {
     for (let i = 0; i < 4; i++)
@@ -1682,26 +1638,14 @@
   function houses(X, k, s0, s1) {
     const Q = TN.kit,
       { B, F } = X,
-      { frame, bx, shell, gable, plant, mat } = Q,
-      // chỗ đã có nhà thật (nhathat.js) thì thôi, không rải nữa
-      that = (s, side) => {
-        const p = road(s, side * (FL + 4));
-        return NT.co(p.x, p.z);
-      };
-    let bo = null;
+      { frame, bx, shell, gable, plant, mat } = Q;
     for (const [t0, t1, kind] of TOWNS)
       for (const side of [-1, 1]) {
-        let het = true;
-        for (let s = s0; s <= s1 && het; s += 10) het = that(s, side);
-        if (het) continue;
         const q = rng(Math.round(t0) + side * 13 + k * 5);
         let s = Math.max(t0, s0);
         const lim = Math.min(t1, s1),
           town = kind === 'town';
         while (s < lim - 2.5) {
-          // mảnh vừa có nhà thật vừa có chỗ giữ bản cũ: căn nào trùng chỗ nhà thật thì dựng rồi bỏ, các căn còn lại y nguyên
-          bo?.();
-          bo = null;
           const hit = RT.block[side].find(b => s + 0.4 > b[0] && s < b[1]);
           if (hit) {
             s = hit[1] + 0.01;
@@ -1718,7 +1662,6 @@
           const mid = s + w / 2,
             o = FL + 2.1 * wideAt(mid, side);
           s += w + 0.02;
-          if (that(mid, side)) bo = NT.moc([X.B, X.F, X.L, X.W, X.D, X.S, X.T, X.V, X.K], X.G);
           const u = q();
           if (!town && u < 0.3) {
             // khoảng trống: vườn, hàng rào cây, sân phơi
@@ -1790,8 +1733,6 @@
             }
           }
         }
-        bo?.();
-        bo = null;
       }
   }
   // Mái hiên tôn chìa ra vỉa hè: thẳng hoặc uốn vòm, có khi buông thêm tấm bạt
@@ -1827,14 +1768,13 @@
     }
   }
   // Quán, tiệm một tầng vách tôn mái tôn san sát, như dãy phố hai bên trường
-  function quan(X, f, w, q, sign, sau) {
+  function quan(X, f, w, q, sign) {
     const Q = TN.kit,
       { B, F, G } = X,
       { bx, mat } = Q,
       h = w / 2 - 0.05,
       H = 3.1 + q() * 0.9,
-      dep0 = 11 + q() * 3,
-      dep = sau || dep0, // nhà thật thì biết trước chiều sâu
+      dep = 11 + q() * 3,
       tin = q() < 0.6,
       c = tin ? ['#c3cbcd', '#aeb9bd', '#d3d8d6', '#9fb3ad', '#b7c4c9'][Math.floor(q() * 5)] : Q.TINTS[Math.floor(q() * 16)],
       cell = Math.floor(q() * 24),
@@ -1884,7 +1824,6 @@
     awning(X, f, w, q);
     deco(X, f, w, q);
   }
-  TN.quan = quan;
   const cart = (X, f, x, z, q) => {
     const Q = TN.kit,
       { B } = X;
@@ -2479,10 +2418,7 @@
         if (r() < (q.cho ? 0 : 0.3) || (k > 0 && Math.abs(m - c) < HW + 24) || taken(q.s + o * (q.w + 9), k * m)) continue;
         const p = road(q.s + o * (q.w + 1.6), k * m),
           f = Q.frameAt(p.x, GY, p.z, p.h + (o > 0 ? Math.PI : 0));
-        const e = f.v(0, 0, -5),
-          bo = NT.co(e[0], e[2]) && NT.moc([X.B, X.F, X.L, X.W, X.D, X.S, X.T, X.V, X.K], X.G); // đã có nhà thật
         q.cho ? Q.house(X, r, f, w, 'cho') : r() < 0.3 ? hut(X, f, w, r) : Q.house(X, r, f, w, 'alley');
-        if (bo) bo();
       }
     for (let d = 34; d < q.L; d += 38) {
       const p = road(q.s - q.w - 0.7, k * d);
@@ -2565,18 +2501,24 @@
         const p = road(s + r(), c + e * (HW - 0.6 - r() * 1.3));
         Q.card(p.x, GY - 0.35, p.z, 1.2, 0.5 + r() * 0.35, p.h + r() - 0.5, 0, WEED[Math.floor(r() * 4)], Q.CLUMP);
       }
-    vuon(X, k, s0, s1);
-    // lúa ngoài đồng ở những chỗ trống; phía rạch chỉ trồng khi dải đất đủ rộng
+    // lúa ngoài đồng ở những chỗ trống
     for (let s = s0; s < s1; s += 1.5)
-      if (!TN.brAt(s, 14))
-        for (const side of [-1, 1].filter(v => trongAt(s, v) && (v < 0 || canalAt(s) - hwAt(s) > 45)))
+      if (!townAt(s) && !TN.brAt(s, 14))
+        for (const side of [-1, 1])
           for (const d of side < 0 ? [10.5, 12.5, 15, 18, 22, 27, 33, 40] : [10.5, 12.5, 15, 18, 22, 27]) {
             if (r() < 0.12) continue;
-            const p = road(s + r() * 1.5, side * (d + r() * 1.6)),
-              u = (r() - 0.5) * 0.5,
-              c = ['#cfe070', '#bfd862', '#d8dc74', '#b2d058'][Math.floor(r() * 4)];
-            if (NT.trong(p.x, p.z, 1)) continue;
-            Q.card(p.x, GY + 0.24, p.z, 1.5, 0.34, p.h + u, 0, c, Q.CLUMP);
+            const p = road(s + r() * 1.5, side * (d + r() * 1.6));
+            Q.card(
+              p.x,
+              GY + 0.24,
+              p.z,
+              1.5,
+              0.34,
+              p.h + (r() - 0.5) * 0.5,
+              0,
+              ['#cfe070', '#bfd862', '#d8dc74', '#b2d058'][Math.floor(r() * 4)],
+              Q.CLUMP,
+            );
           }
     for (let s = s0 + 12; s < s1 - 6; s += 25) {
       const m = s + r() * 8,
@@ -2586,10 +2528,8 @@
       const far = RT.far && m > RT.far[0] && m < RT.far[1];
       if (r() < (far ? 0.85 : 0.5) && !(RT.ke && m > RT.ke)) {
         const p = road(m, c + HW + (far ? 14 : 8)),
-          f = Q.frameAt(p.x, GY - 0.1, p.z, p.h - Math.PI / 2),
-          bo = NT.co(p.x, p.z) && NT.moc([X.B, X.F, X.L, X.W, X.D, X.S, X.T, X.V, X.K], X.G);
+          f = Q.frameAt(p.x, GY - 0.1, p.z, p.h - Math.PI / 2);
         hut(X, f, 6 + r() * 3, r);
-        if (bo) bo();
       } // nhà bên kia rạch, quay mặt ra nước
       if (r() < 0.75) {
         const h = road(m).h,
@@ -8076,18 +8016,83 @@
       for (let i = 0; i < 12; i++) Q.moto(B, f, -15 + i * 2.6, 0.7, r() - 0.5, MOTO[i % 4]);
     },
     // Nhà máy xay lúa gạo: kho mái tôn, tháp gàu, băng tải, cyclone trấu, xe tải và bao gạo
-    // cổng nhà máy, kho: nhà xưởng bên trong lấy theo nền nhà thật (nhathat.js)
-    congty(X, f, w, n) {
-      const { bx, yard, fence, label } = TN.kit,
-        { B, G } = X;
-      yard(B, f, 14, -6, 0, '#a7a397');
-      fence(B, f, w, 13, '#dfe4e6');
-      bx(B, f, 14.5, 1.7, 0.6, '#e9ecec', 0, 5.6, 0);
-      for (const x of [-6.9, 6.9]) bx(B, f, 0.7, 5.6, 0.7, '#e9ecec', x, 2.8, 0);
-      label(G, f, 0, 5.6, 0.35, 14, 1.4, n, '#1d3f66');
-      bx(B, f, 2.2, 2.6, 2.2, '#f4f1e6', -5, 1.3, -2.4);
-      bx(B, f, 2.7, 0.2, 2.7, '#5f8fb0', -5, 2.7, -2.4);
-      bx(B, f, 1.4, 0.9, 0.06, '#4d5a60', -5, 1.6, -1.28);
+    mill(X, f, w, n) {
+      const Q = TN.kit,
+        { B, F, G, L } = X,
+        { bx, yard, fence, label, shell, gable, wall, shade } = Q,
+        r = rng(n.length * 17 + (w | 0)),
+        h = w / 2,
+        c = ['#5f8fb0', '#9aa7ad', '#5f8f78'][n.length % 3];
+      yard(B, f, w, -92, 0, '#a7a397');
+      fence(B, f, w, 14, '#dfe4e6');
+      bx(B, f, 15.5, 1.7, 0.6, '#e9ecec', 0, 5.6, 0);
+      for (const x of [-7.4, 7.4]) bx(B, f, 0.7, 5.6, 0.7, '#e9ecec', x, 2.8, 0);
+      label(G, f, 0, 5.6, 0.35, 15, 1.4, n, '#1d3f66');
+      const sheds = [
+        [-h + 3, -4, -34, -16],
+        [-h + 3, -4, -58, -36],
+        [6, h - 3, -62, -30],
+        [-h + 3, h - 3, -90, -66],
+      ];
+      for (const [x0, x1, z0, z1] of sheds) {
+        const y = z1 - z0 > 25 ? 9 : 7;
+        shell(F, f, x0, x1, z0, z1, -0.2, y, '#e6eaea', null, true, 37);
+        gable(F, f, x0, x1, z0, z1, y, 3, c, 0.5, true);
+        for (let x = x0 + 5; x < x1 - 4; x += 11) bx(B, f, 5, 4.6, 0.12, '#4d5a60', x, 2.3, z1 + 0.05);
+      }
+      shell(F, f, 10, h - 6, -20, -9, -0.2, 7, '#f4f1e6', '#a7a096', false);
+      wall(F, f, 10, h - 6, 0, 7, -9, '#ffffff', 30, 0, 2, Math.max(2, Math.round((h - 16) / 8)));
+      for (const [x, z, y] of [
+        [0, -40, 19],
+        [2.6, -44, 16],
+        [-1.4, -50, 14],
+      ]) {
+        bx(B, f, 1.5, y, 1.5, '#c9d0d2', x, y / 2, z);
+        bx(B, f, 2.4, 1.6, 2.2, c, x, y, z);
+      }
+      for (const [x0, y0, x1, y1, z] of [
+        [0, 18, 14, 11, -41],
+        [0, 15, -10, 9, -46],
+      ]) {
+        const A = f.v(x0, y0, z),
+          b = f.v(x1, y1, z),
+          u = f.v(x1, y1 + 0.8, z),
+          v = f.v(x0, y0 + 0.8, z);
+        B.quad(A, b, u, v, '#d9b84a');
+        B.quad(v, u, b, A, '#d9b84a');
+      }
+      for (const [x, z] of [
+        [1, -58],
+        [4, -60],
+      ]) {
+        const p = f.v(x, 6, z),
+          q = f.v(x, 10.5, z);
+        B.add(TREES.trunk, '#d0d6d8', M4(p[0], p[1], p[2], 0, 8, 12, 8)).add(
+          TREES.cone,
+          '#b9c2c5',
+          M4(q[0], q[1] + 2.4, q[2], 0, 1.7, 1.6, 1.7),
+        );
+      }
+      {
+        const p = f.v(3, 0.2, -28);
+        B.add(TREES.cone, '#c9a45a', M4(p[0], p[1] + 1.4, p[2], 0, 4.4, 2.9, 3.6));
+      }
+      for (let i = 0; i < 3; i++)
+        for (let j = 0; j < 3 - i; j++) bx(B, f, 2.3, 0.8, 5, '#ece6d2', -14 + j * 2.4 + i * 1.2, 0.6 + i * 0.8, -12);
+      for (let i = 0; i < 2; i++) {
+        const g = Q.frameAt(...f.v(-22 - i * 5.5, 0, -10), f.ry + 0.04);
+        bx(B, g, 2.4, 2, 6.8, ['#3f78a0', '#8f3a2a'][i], 0, 2, -1);
+        bx(B, g, 2.3, 1.1, 6.6, '#ece6d2', 0, 3.1, -1);
+        bx(B, g, 2.3, 2.1, 2, ['#e9e9e6', '#1f5fa8'][i], 0, 1.8, 3.6);
+        bx(B, g, 2.1, 0.7, 0.08, '#1d2930', 0, 2.3, 4.62);
+        bx(B, g, 2.2, 0.7, 8.6, '#26292b', 0, 0.7, 0.2);
+      }
+      for (const x of [-h + 5, -12, 12, h - 5]) shade(B, f, x, -4, r, 'areca');
+      for (let i = 0; i < 6; i++) {
+        const p = f.v(-20 + r() * 30, 0.17, -14 + r() * 8);
+        person(B, p[0], p[1], p[2], r() * 6, '#5f7f9a');
+      }
+      L.box(12, 0.08, 0.3, '#fff3d6', ...f.v(0, 4.6, 0.5), f.ry);
     },
     // Cửa hàng vật liệu xây dựng: cát, đá, gạch chất trong sân
     vlxd(X, f, w, n) {

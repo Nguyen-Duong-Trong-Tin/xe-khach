@@ -132,16 +132,26 @@ const RM = (() => {
           s0 = locate(g.x, g.z).s,
           L = R.len,
           tb = at(1036, 1413).s,
-          wat = RIVER921.map(([x, y, w]) => {
-            const q = at(x, y);
-            return [q.s, q.d, w];
-          }).sort((a, b) => a[0] - b[0]);
+          wat = [
+            ...RIVER921.map(([x, y, w]) => {
+              const q = at(x, y);
+              return [q.s, q.d, w];
+            }),
+            ...Array.from({ length: CT.w921.length / 3 }, (_, i) => {
+              const q = locate(CT.w921[i * 3], CT.w921[i * 3 + 1]);
+              return [q.s, q.d, CT.w921[i * 3 + 2]];
+            }).filter(q => q[0] < tb - 60 && q[0] > s0 + 40),
+          ].sort((a, b) => a[0] - b[0]);
         RT.K.TB = tb;
         RT.K.END0 = s0;
-        RT.bridges.push({ name: 'Cầu Trà Bay', s: tb, L: 9, h: 1.4, k: 0, r: 34, far: 24 });
-        // tới gần cầu Trà Bay thì rạch lấy theo ảnh nội ô Thốt Nốt
-        RT.canal = [...RT.canal.filter(q => q[0] < wat[0][0] - 60), ...wat.map(q => [q[0], q[1]])];
-        RT.hw = [...RT.hw.filter(q => q[0] < wat[0][0] - 60), ...wat.map(q => [q[0], q[2]])];
+        RT.bridges.push(
+          { name: 'Cầu Thầy Tài', s: at(1512, 4140).s, L: 10, h: 1.4, k: -0.8, r: 34 },
+          { name: 'Cầu Rạch Rích', s: at(947, 3066).s, L: 8, h: 1.2, k: 0.7, r: 34 },
+          { name: 'Cầu Trà Bay', s: tb, L: 9, h: 1.4, k: 0, r: 34, far: 24 },
+        );
+        const b = RT.canal.pop();
+        RT.canal.push([s0, b[1]], ...wat.map(q => [q[0], q[1]]));
+        RT.hw = [[s0 - 200, 16], ...wat.map(q => [q[0], q[2]])];
         RT.ke = tb + 6; // từ cầu Trà Bay: bờ kè bê tông
         const t = RT.towns[RT.towns.length - 1];
         t[1] = tb + 12;
@@ -151,7 +161,7 @@ const RM = (() => {
           RT.block[k] = [
             ...RT.block[k].filter(q => q[1] < L - 0.1),
             [L - 44, L],
-            ...RT.bridges.slice(-1).map(q => [q.s - q.L - 5, q.s + q.L + 5]),
+            ...RT.bridges.slice(-3).map(q => [q.s - q.L - 5, q.s + q.L + 5]),
           ].sort((a, b) => a[0] - b[0]);
       },
     });
@@ -1439,7 +1449,6 @@ const RM = (() => {
     );
     extras();
     fills();
-    for (const q of NT.seg()) SEG.push({ ...q, make: () => within(c8, () => one(X => NT.dung(X, q.lay()))) });
     M.scenes((id, x, z, r, f) => SEG.push({ id, x, z, r, make: () => within(c8, () => one(f)) }));
     CRK.forEach((c, ci) => {
       for (let a = 0; a < c.p.length - 1; a += 12) {
@@ -1543,7 +1552,7 @@ const RM = (() => {
           tn = Math.floor(r() * K.TINTS.length),
           tr = Math.floor(r() * 6),
           fl0 = r();
-        if (go > ({ 5: 0.94, 4: 0.62, 3: 0.34, 2: 0.15, k: 0.8 }[k] || 0) || NT.co(x, z)) continue;
+        if (go > ({ 5: 0.94, 4: 0.62, 3: 0.34, 2: 0.15, k: 0.8 }[k] || 0)) continue;
         const m = kcn ? 26 : 9,
           Q = near(x, z, 40 + m),
           clash = q => (q.li < NM ? q.m < 38 + m : q.e < q.l.hw + m + (q.l.own ? 17 : q.l.neu || q.l.kind !== 'x' ? 18.5 : 4));
@@ -2181,8 +2190,6 @@ const RM = (() => {
       X.porch = hw >= 3 ? 2.5 : 0.9;
       for (const q of LOT[li])
         if (q.i >= a && q.i < e) {
-          const p = [q.x - Math.sin(q.ry) * 5, q.z - Math.cos(q.ry) * 5];
-          if (NT.co(...p)) continue; // đã có nhà thật
           K.house(X, r, K.frameAt(q.x, GY + 0.02, q.z, q.ry), q.w, q.k, q.d);
         }
       // cột điện, dây, đèn đường một bên
@@ -2483,7 +2490,7 @@ const RM = (() => {
         v = z / 52,
         a = Math.floor(u),
         b = Math.floor(v);
-      if (lat(a + 71, b + 13) < 0.15 && !NT.ao(a, b))
+      if (lat(a + 71, b + 13) < 0.15)
         pond =
           smooth((0.5 - Math.abs(u - a - 0.5) - 0.06) * 12) *
           smooth((0.5 - Math.abs(v - b - 0.5) - 0.08) * 9) *
@@ -2546,8 +2553,8 @@ const RM = (() => {
             HW = lerpKeys(RT.hw, s);
           let v = smooth((HW + 11 - Math.abs(d - c)) / 9);
           for (const q of RT.bridges)
-            if (Math.abs(s - q.s) < (q.b ? 260 : 70) && d < c) {
-              const b = TN.bend(q, d);
+            if (Math.abs(s - q.s) < 70 && d < c) {
+              const b = d < 0 ? Math.sin((-d - 45) / 95) * 26 * smooth((-d - 45) / 60) * q.k : 0;
               v = Math.max(v, smooth((q.L + 9 - Math.abs(s - q.s - b)) / 8) * smooth(((q.far || 440) - D) / 20));
             }
           return v;
@@ -2595,7 +2602,7 @@ const RM = (() => {
     return k ? VEG[k] : null;
   };
   let cG = null;
-  const nen = () => {
+  const chunk = (i, j) => {
     if (!cG) {
       cG = {
         ...c8,
@@ -2615,10 +2622,8 @@ const RM = (() => {
         },
       };
     }
-    return cG;
+    return within(cG, () => TN.chunk(i, j));
   };
-  const chunk = (i, j) => within(nen(), () => TN.chunk(i, j)),
-    dat = (x, z) => within(nen(), () => TN.dat(x, z)); // cao độ đất
 
   // ---------- Tìm mặt đường dưới bánh ----------
   const margin = l =>
@@ -3008,7 +3013,6 @@ const RM = (() => {
   }
   const enter = () => {
     build();
-    NT.dat = dat;
     mats();
     for (const c of [c9, c10, c8]) {
       use(c);
@@ -3026,7 +3030,6 @@ const RM = (() => {
     route,
     limitOf,
     chunk,
-    dat,
     waterAt,
     shoreAt,
     get M() {

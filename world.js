@@ -1690,7 +1690,6 @@ class World {
     this.seg = new Map();
     this.chunk = new Map();
     prepRoute();
-    this.nhaThat();
     this.water = new THREE.Mesh(
       new THREE.PlaneGeometry(2600, 2600),
       new THREE.MeshPhongMaterial({ color: '#a9bcb4', specular: '#a8bcc0', shininess: 70, map: TEX.water }),
@@ -1707,13 +1706,7 @@ class World {
     }
     setRoute(k);
     prepRoute();
-    this.nhaThat();
     this.wet();
-  }
-  // tuyến theo bản đồ thật: tải trước nhà thật dọc đường
-  nhaThat() {
-    NT.dat = TN.dat;
-    if (RT.path) NT.tuyen();
   }
   wet() {
     this.water.position.y = WATER;
@@ -1730,22 +1723,17 @@ class World {
     const want = [];
     const a = Math.floor(s / 100);
     for (let k = Math.max(0, a - span); k <= Math.min(Math.floor((R.N - 2) / 50), a + span); k++)
-      if (!this.seg.has(k)) {
-        const i = Math.min(R.N - 1, k * 50 + 25);
-        if (!RT.path || NT.san(R.x[i], R.z[i])) want.push([Math.abs(k - a) * 80, 0, k]); // dữ liệu nhà thật về đủ mới dựng
-      }
+      if (!this.seg.has(k)) want.push([Math.abs(k - a) * 80, 0, k]);
     const ci = Math.floor(p.x / CH),
       cj = Math.floor(p.z / CH);
     for (let i = ci - 5; i <= ci + 5; i++)
       for (let j = cj - 5; j <= cj + 5; j++) {
         const d = Math.hypot((i + 0.5) * CH - p.x, (j + 0.5) * CH - p.z);
-        if (d < 850 && !this.chunk.has(i + ',' + j) && (!RT.path || NT.san((i + 0.5) * CH, (j + 0.5) * CH, CH)))
-          want.push([d, 1, i, j]);
+        if (d < 850 && !this.chunk.has(i + ',' + j)) want.push([d, 1, i, j]);
       }
     want.sort((x, y) => x[0] - y[0]);
     for (const w of full ? want : want.slice(0, 1)) {
       const g = w[1] ? (RT.path ? TN.chunk : buildChunk)(w[2], w[3]) : (RT.path ? TN.segment : buildSegment)(w[2]);
-      if (!w[1] && RT.path) NT.kem(g, w[2]);
       (w[1] ? this.chunk : this.seg).set(w[1] ? w[2] + ',' + w[3] : w[2], g);
       g.position0 = 0;
       g.traverse(o => {

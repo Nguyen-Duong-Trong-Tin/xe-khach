@@ -1,4 +1,0 @@
-duckdb
-numpy
-shapely
-pillow

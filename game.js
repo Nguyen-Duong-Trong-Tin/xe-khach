@@ -1411,7 +1411,7 @@
       mode = 'roam';
       RO.A.mctx = mctx;
       RM.build();
-      const xong = RO.start(typeof spot === 'function' ? spot() : spot);
+      RO.start(typeof spot === 'function' ? spot() : spot);
       show();
       setTimeout(() => document.body.classList.remove('building'), 700);
       toast(
@@ -1420,7 +1420,6 @@
           : 'Giữ W để chạy, A D để rẽ, ' + (RO.V.gear ? '1 đến 6 để sang số, ' : '') + 'C đổi góc nhìn, M mở bản đồ',
         'good',
       );
-      return xong;
     });
   }
   function roamEnd() {
@@ -1458,8 +1457,8 @@
     if (busy) return;
     busy = true;
     $('fade').classList.add('on');
-    setTimeout(async () => {
-      await f();
+    setTimeout(() => {
+      f();
       setTimeout(() => {
         $('fade').classList.remove('on');
         busy = false;
