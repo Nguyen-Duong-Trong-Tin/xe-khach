@@ -422,8 +422,10 @@ function prepRoute() {
     15,
   );
   SIGNS = makeSigns();
-  WATER = RT.delta ? 1.2 : RT.water ? RT.water.y : -999;
+  WATER = waterOf();
 }
+// Mực nước của tuyến chọn ở menu. Đi dạo thì luôn là 1.2, xem start và stop trong cruise.js
+const waterOf = () => (RT.path || RT.delta ? 1.2 : RT.water ? RT.water.y : -999);
 let WATER = 1.2; // cao độ mặt nước của tuyến đang chạy
 const lat = (a, b) => hash(a * 7349 + 13, b * 9151 + 7);
 function noise(x, z) {

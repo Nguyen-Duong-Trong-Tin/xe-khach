@@ -59,6 +59,7 @@ class Cruise {
       m.clear();
     }
     RM.enter();
+    WATER = 1.2; // bản đồ đi dạo luôn có sông, kể cả khi menu đang chọn tuyến miền núi
     RM.use(RM.c8);
     this.on = true;
     this.warm = true;
@@ -97,6 +98,8 @@ class Cruise {
     } else A.scene.remove(this.car.g);
     document.body.classList.remove('geared');
     RM.leave();
+    WATER = waterOf();
+    A.world.wet();
   }
   // Chọn xe: dựng mô hình lần đầu dùng tới, lần sau lấy lại
   ride(k) {
