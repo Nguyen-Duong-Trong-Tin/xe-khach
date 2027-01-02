@@ -115,7 +115,7 @@ bat() { for k in "$@"; do sed -i "s|^    $k: 0, //|    $k: 1, //|" dohoa.js; don
 | 3 | Khung vẽ mới, chưa bật hiệu ứng nào | Xong |
 | 4 | Mặt đường, bầu trời, màu phim | Xong |
 | 5 | Soi gương, rồi nhờ người dùng xem trên Mac | Xong |
-| 6 | Bóng kẽ, tia nắng, bóng mềm | Chưa làm |
+| 6 | Bóng kẽ, tia nắng, bóng mềm | Xong |
 | 7 | Lá cây, tường, sông | Chưa làm |
 | 8 | Nước văng, nhòe chuyển động, rồi nhờ người dùng đo trên Mac | Chưa làm |
 | 9 | Chỉnh theo số đo, README, dọn | Chưa làm |

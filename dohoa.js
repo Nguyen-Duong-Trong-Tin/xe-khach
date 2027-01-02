@@ -9,9 +9,9 @@ const DH = (() => {
     road: 1, // mặt đường có nhiễu, gồ ghề, độ nhám, ổ gà, ướt khô
     refl: 1, // vũng nước và đường ướt soi gương
     sky: 1, // bầu trời hắt lên vỏ xe, mặt đường, mặt nước
-    ao: 0, // bóng kẽ dưới mái hiên, gầm xe
-    vol: 0, // nắng xuyên qua không khí
-    soft: 0, // bóng càng xa vật cản càng nhòe
+    ao: 1, // bóng kẽ dưới mái hiên, gầm xe
+    vol: 1, // nắng xuyên qua không khí
+    soft: 1, // bóng càng xa vật cản càng nhòe
     leaf: 0, // lá cho nắng xuyên qua
     wall: 0, // tường, mặt tiền nổi gờ
     river: 0, // sóng nước
